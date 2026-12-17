@@ -1,3 +1,5 @@
+import { Map } from 'lucide-react'
+import { Kanban } from 'lucide-react'
 import { ScanSearch } from 'lucide-react'
 import { LayoutDashboard, AudioLines, ChartNoAxesCombined, FilePenLine, MessagesSquare, TrendingUp, ScanLine, PanelLeft, Moon, Sun } from 'lucide-react'
 import type { ActiveTab } from '../types'
@@ -11,6 +13,8 @@ export const tabs = [
   ['rewriter','Resume editor',FilePenLine],
   ['interview','Mock interview',AudioLines],
   ['ats','ATS scanner',ScanSearch],
+  ['jobs','Applications',Kanban],
+  ['plan','Learning plan',Map],
 ] as const
 
 interface Props {

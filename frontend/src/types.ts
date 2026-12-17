@@ -52,4 +52,4 @@ export interface ImprovedResumeResult {
   markdown_content: string;
 }
 
-export type ActiveTab = 'ats' | 'home' | 'scan' | 'analysis' | 'qa' | 'interview' | 'improvement' | 'rewriter';
+export type ActiveTab = 'plan' | 'jobs' | 'ats' | 'home' | 'scan' | 'analysis' | 'qa' | 'interview' | 'improvement' | 'rewriter';

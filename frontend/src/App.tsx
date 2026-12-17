@@ -1,3 +1,5 @@
+import {Plan} from './components/Plan'
+import {Applications} from './components/Applications'
 import {Scanner} from './components/Scanner'
 import {useEffect,useState} from 'react'
 import {Navbar,tabs} from './components/Navbar'
@@ -71,6 +73,8 @@ export default function App(){
         {tab==='improvement'&&scan&&<ImprovementWorkspace {...props}/>}
         {tab==='rewriter'&&scan&&<ResumeRewriterWorkspace scan={scan} save={save}/>}
         {tab==='ats'&&scan&&<Scanner scan={scan} scans={scans}/>}
+        {tab==='jobs'&&<Applications scans={scans} open={open}/>}
+        {tab==='plan'&&scan&&<Plan scan={scan} save={save} go={go}/>}
       </div>}
       <footer><a href="https://github.com/tirthasaha36/RecruitMe">RecruitMe</a> &middot; <a href="https://github.com/Chitran21Chakraborty/RecruitMe">Original project</a></footer>
     </main>
