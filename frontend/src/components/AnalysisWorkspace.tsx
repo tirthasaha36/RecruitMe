@@ -9,25 +9,23 @@ import {
   Layers
 } from 'lucide-react';
 import { ScoreGauge } from './ScoreGauge';
-import { sample } from '../sample';
 import type { AnalysisResult, ActiveTab } from '../types';
 
 interface AnalysisWorkspaceProps {
-  analysisResult: AnalysisResult | null;
+  analysisResult: AnalysisResult;
   completed: string[];
   onCompletedChange: (tasks: string[]) => void;
   onNavigateToTab: (tab: ActiveTab) => void;
 }
 
 export const AnalysisWorkspace: React.FC<AnalysisWorkspaceProps> = ({
-  analysisResult: result,
+  analysisResult,
   completed,
   onCompletedChange,
   onNavigateToTab
 }) => {
   const [expandedWeaknesses, setExpandedWeaknesses] = useState<Record<string, boolean>>({});
 
-  const analysisResult = result ?? sample;
 
   const criteria = Object.entries(analysisResult.skill_scores);
   const levels: Record<number, string> = { 0: 'No citation', 3: 'Listed', 7: 'Applied', 10: 'Outcome' };
@@ -54,7 +52,7 @@ export const AnalysisWorkspace: React.FC<AnalysisWorkspaceProps> = ({
       (w.example ? `\nExample Bullet Addition:\n${w.example}\n` : '')
     ).join('\n---\n');
 
-    const content = `# ${result ? "" : "Sample "}Resume Evidence Report
+    const content = `# Resume Evidence Report
 
 **Target Role:** ${analysisResult.target_role || 'General'}
 **Overall Score:** ${analysisResult.overall_score}/100
@@ -93,12 +91,6 @@ ${weaknessesText}
 
   return (
     <div className="space-y-8 animate-fadeIn">
-      {!result && (
-        <div className="flex flex-wrap items-center gap-3">
-          <h2 className="text-2xl font-bold">Sample report</h2>
-          <span className="text-[#bed1d0] text-sm">Fictional profile &middot; Upload a resume for your own report.</span>
-        </div>
-      )}
       {/* Top Banner Card: Score & Shortlist status */}
       <div className="stripe-card-dark p-6 sm:p-8 border border-[#90AEAD]/25">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
@@ -146,7 +138,6 @@ ${weaknessesText}
               {analysisResult.reasoning}
             </div>
 
-            {result && (
             <div className="flex flex-wrap gap-3 pt-2">
               <button
                 onClick={() => onNavigateToTab('interview')}
@@ -163,7 +154,7 @@ ${weaknessesText}
                 <Layers className="w-3.5 h-3.5 text-[#90AEAD]" />
                 <span>View Improvement Suggestions →</span>
               </button>
-            </div>)}
+            </div>
 
           </div>
 
@@ -214,7 +205,7 @@ ${weaknessesText}
               <span className={done ? 'line-through opacity-70' : ''}>{task}</span>
             </label>;
           })}
-          <p className="text-sm text-[#bed1d0]">{result ? 'Progress is saved with this scan in your browser.' : 'Sample progress resets on reload.'}</p>
+          <p className="text-sm text-[#bed1d0]">Progress is saved with this scan in your browser.</p>
         </section>
       )}
 

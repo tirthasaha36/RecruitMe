@@ -1,4 +1,4 @@
-import type { AnalysisResult } from './types';
+import type { AnalysisResult } from '../src/types';
 
 export const sample: AnalysisResult = {
   target_role: 'Frontend Engineer',

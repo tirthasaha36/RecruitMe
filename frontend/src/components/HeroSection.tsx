@@ -1,12 +1,9 @@
 import { useRef, useState } from 'react';
 import { ArrowUpRight, CloudUpload, LoaderCircle, ScanLine } from 'lucide-react';
-import type { AnalysisResult } from '../types';
 
 interface HeroSectionProps {
   onFileSelected: (file: File, description: string) => void;
-  showReport: () => void;
   error: string;
-  analysisResult: AnalysisResult | null;
   isLoading: boolean;
   selectedRole: string;
   customRole: string;
@@ -18,7 +15,7 @@ interface HeroSectionProps {
 
 export function HeroSection({
   onFileSelected, isLoading, selectedRole, customRole, onRoleChange,
-  onCustomRoleChange, rolesList, analysisResult, error, showReport
+  onCustomRoleChange, rolesList, error
 }: HeroSectionProps) {
   const [description, setDescription] = useState('');
   const picker = useRef<HTMLInputElement>(null);
@@ -49,12 +46,16 @@ export function HeroSection({
         <p className="kicker"><ScanLine size={18} /> Resume intelligence</p>
         <h1>See how your<br/>resume <em>fits.</em></h1>
         <p className="intro">Compare your skills with a target role, spot gaps and prepare for your next interview.</p>
-        <button onClick={showReport} className="mt-6 inline-flex gap-2 items-center rounded-full bg-[#ff946f] hover:bg-[#ffab8f] px-5 py-3 text-[#11242b] font-bold text-sm">
-          {analysisResult ? 'View your report' : 'Explore sample report'} <ArrowUpRight size={18}/>
+        <button onClick={()=>{
+          const features=document.getElementById('features');
+          features?.focus({preventScroll:true});
+          features?.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+        }} className="mt-6 inline-flex gap-2 items-center rounded-full bg-[#ff946f] hover:bg-[#ffab8f] px-5 py-3 text-[#11242b] font-bold text-sm">
+          Explore features <ArrowUpRight size={18}/>
         </button>
       </div>
       <fieldset disabled={isLoading} className="scanner">
-        <h2>{analysisResult ? 'Run another scan' : 'Analyze your resume'}<ArrowUpRight /></h2>
+        <h2>Analyze your resume<ArrowUpRight /></h2>
         <label>Target role
           <select className="disabled:opacity-50" disabled={!!description.trim()} value={selectedRole} onChange={e => onRoleChange(e.target.value)}>
             {Array.from(new Set([selectedRole,...rolesList])).map(role => <option key={role}>{role}</option>)}
@@ -74,7 +75,7 @@ export function HeroSection({
         </details>
         <input hidden type="file" ref={picker} accept=".pdf,.txt"
           onChange={e => { choose(e.target.files); e.target.value = ''; }} />
-        <button className="dropzone" data-hover={hover}
+        <button id="upload-resume" className="dropzone" data-hover={hover}
           onClick={() => picker.current?.click()}
           onDragOver={e => { e.preventDefault(); setHover(true); }}
           onDragLeave={() => setHover(false)}

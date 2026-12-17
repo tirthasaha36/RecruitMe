@@ -1,8 +1,8 @@
 # RecruitMe
 
-RecruitMe is an account-free workspace for resume reviews, interview practice and job applications. Open the sample report to explore the scoring before sending a file to the API.
+RecruitMe is an account-free workspace for resume reviews, interview practice and job applications. Choose **Explore features** on the homepage to browse the ten tools before uploading a file.
 
-![RecruitMe resume upload and sample report](docs/landing.png)
+![RecruitMe resume upload and feature tour](docs/landing.png)
 
 Choose **More** in the top bar to open the resume library, ATS scanner, applications, learning plan or recruiter tools. Select the RecruitMe logo to return to the front page.
 
@@ -29,7 +29,7 @@ Expand each criterion to inspect its source. Scores award 0 points for no cited 
 
 The app checks whether quoted passages occur in the resume. AI interpretations can still be wrong. Review every draft for factual accuracy, including metrics, dates and employers. New numeric values trigger a rewrite error.
 
-## Try the sample
+## Explore the homepage
 
 With Node.js 22.14 or newer, run the following commands from the project root.
 
@@ -39,7 +39,7 @@ npm ci
 npm run dev
 ```
 
-Open the local Vite URL and choose **Explore sample report**. Check off a task, then choose **Export Report**. Sample progress resets on reload. Progress on uploaded resumes is saved locally. The sample needs no API key. Live Q&A, interview prep, suggestions and rewriting require a real scan.
+Open the local Vite URL and choose **Explore features**. Each entry opens a tool. Resume reports are generated from your uploads, and progress is saved in this browser.
 
 ## Analyze a resume locally
 

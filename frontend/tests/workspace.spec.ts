@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
-import { sample } from '../src/sample'
+import { sample } from './sample'
 
 const file = {
   name: 'Example.txt',
@@ -87,14 +87,25 @@ test('manual review notes survive reload', async ({ page }) => {
   await expect(page.getByLabel('Reviewer notes')).toHaveValue('Ask about testing')
 })
 
-test('landing page sample and workspace round trip', async ({ page }) => {
-  await page.getByText('Explore sample report').click()
-  await expect(page.getByText('Sample report', { exact: true })).toBeInViewport()
-  await more(page, 'Resume library')
-  await expect(page.getByRole('heading', { name: 'Saved resumes' })).toBeVisible()
+test('homepage explains all tools and opens them without a sample report', async ({ page }) => {
+  await expect(page.getByText('Sample report', { exact: true })).toHaveCount(0)
+  await expect(page.getByText('Evidence by criterion')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Explore features' }).click()
+  const tour = page.locator('#features')
+  await expect(tour).toBeFocused()
+  await expect(tour.getByRole('heading', { level: 2 })).toBeInViewport()
+  await expect(tour.getByRole('heading', { level: 3 })).toHaveCount(4)
+  await expect(tour.locator('li button')).toHaveCount(10)
+  await tour.getByRole('button', { name: 'Resume analysis' }).click()
+  await expect(page.getByText('Start with a resume')).toBeVisible()
+  await page.getByRole('button', { name: 'Scan a resume' }).click()
+  await page.setViewportSize({ width: 375, height: 820 })
+  await tour.getByRole('button', { name: 'Application tracker' }).click()
+  await expect(page.getByText('Add application')).toBeVisible()
   await more(page, 'New scan')
-  await expect(page.locator('.mast')).toBeVisible()
-  await expect(page.locator('.rail')).toHaveCount(0)
+  await tour.getByRole('button', { name: 'Back to upload' }).click()
+  await expect(page.locator('#upload-resume')).toBeFocused()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(375)
 })
 
 test('More opens direct links and closes on Escape and outside click', async ({ page }) => {

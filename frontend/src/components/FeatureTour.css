@@ -1,0 +1,142 @@
+.tour {
+  width: min(1160px, 92%);
+  margin: auto;
+  scroll-margin-top: 112px;
+  outline: none;
+}
+.tour-intro {
+  padding: clamp(40px, 5vw, 72px) 0 38px;
+}
+.tour-intro h2 {
+  margin-top: 14px;
+  font-size: clamp(34px, 4.2vw, 62px);
+  font-weight: 750;
+  line-height: 1.1;
+  letter-spacing: -0.052em;
+  color: #fff8eb;
+}
+.tour-intro em {
+  color: #ff9876;
+  font-family: Georgia, serif;
+  font-weight: 400;
+}
+.tour-chapter {
+  display: grid;
+  grid-template-columns: 34% minmax(0, 1fr);
+  gap: 5%;
+  border-top: 1px solid #385158;
+  padding: 20px 0;
+  align-items: start;
+}
+.tour-topic {
+  display: flex;
+  gap: 16px;
+  align-items: baseline;
+  padding: 24px 0;
+  position: sticky;
+  top: 112px;
+}
+.tour-topic span {
+  font: 600 14px monospace;
+  color: #ff9876;
+  letter-spacing: 0.06em;
+}
+.tour-topic h3 {
+  font-size: clamp(24px, 2.3vw, 34px);
+  line-height: 1.2;
+  letter-spacing: -0.035em;
+  font-weight: 700;
+  color: #fff8eb;
+  max-width: 16ch;
+}
+.tour li + li {
+  border-top: 1px solid #ffffff15;
+}
+.tour li button {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  width: 100%;
+  padding: 24px 12px;
+  gap: 20px;
+  text-align: left;
+  border-radius: 14px;
+  transition: background 0.2s;
+}
+.tour li button:hover,
+.tour li button:focus-visible {
+  background: #112a31;
+}
+.tour-icon {
+  width: 46px;
+  height: 46px;
+  border: 1px solid #76d2bc40;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  background: #17343a;
+  color: #89decb;
+}
+.tour strong {
+  font-size: 19px;
+  letter-spacing: -0.02em;
+  color: #fff8eb;
+}
+.tour-copy {
+  display: block;
+  color: #b4ccce;
+  line-height: 1.65;
+  margin-top: 6px;
+  font-size: 15px;
+}
+.tour-arrow {
+  margin-top: 5px;
+  color: #ff9876;
+}
+.tour-end {
+  display: flex;
+  justify-content: center;
+  border-top: 1px solid #385158;
+  padding: 36px 0 60px;
+}
+.tour-end button {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 12px 20px;
+  border-radius: 30px;
+  color: #102329;
+  background: #ff9876;
+  font-weight: 700;
+  font-size: 14px;
+}
+#upload-resume {
+  scroll-margin-top: 145px;
+}
+@media (max-width: 780px) {
+  .tour-chapter {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+  .tour-topic {
+    position: static;
+    padding: 10px 0 6px;
+  }
+  .tour-topic h3 {
+    max-width: none;
+  }
+  .tour li button {
+    padding: 20px 0;
+    gap: 12px;
+  }
+  .tour-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+  }
+  .tour-copy {
+    font-size: 14px;
+  }
+  .tour strong {
+    font-size: 17px;
+  }
+}

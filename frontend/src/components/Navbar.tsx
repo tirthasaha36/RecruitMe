@@ -8,10 +8,9 @@ interface Props {
   go: (tab: ActiveTab) => void
   light: boolean
   theme: () => void
-  showSample?: () => void
 }
 
-export function Navbar({ active, go, light, theme, showSample }: Props) {
+export function Navbar({ active, go, light, theme }: Props) {
   const [open, setOpen] = useState(false)
   const container = useRef<HTMLDivElement>(null)
   const trigger = useRef<HTMLButtonElement>(null)
@@ -38,8 +37,7 @@ export function Navbar({ active, go, light, theme, showSample }: Props) {
 
   function visit(id: ActiveTab) {
     setOpen(false)
-    if (id === 'analysis' && showSample) showSample()
-    else go(id)
+    go(id)
   }
   return (
     <header className="mast">

@@ -1,3 +1,4 @@
+import { FeatureTour } from './components/FeatureTour'
 import { Review } from './components/Review'
 import { Plan } from './components/Plan'
 import { Applications } from './components/Applications'
@@ -27,7 +28,6 @@ export default function App() {
   const [custom, setCustom] = useState('')
   const [busy, loading] = useState(false)
   const [error, fail] = useState('')
-  const [demo, setDemo] = useState<string[]>([])
   useEffect(() => {
     api
       .getRoles()
@@ -74,24 +74,13 @@ export default function App() {
     setLight(!light)
   }
   if (tab === 'scan') {
-    function showSample() {
-      document.getElementById('sample-report')?.scrollIntoView({ behavior: 'smooth' })
-    }
     return (
       <div className="stripe-mesh-gradient min-h-screen">
-        <Navbar
-          active={tab}
-          go={go}
-          light={light}
-          theme={theme}
-          showSample={scan ? undefined : showSample}
-        />
+        <Navbar active={tab} go={go} light={light} theme={theme} />
         <main>
           <HeroSection
             onFileSelected={analyze}
-            showReport={showSample}
             error={error}
-            analysisResult={null}
             isLoading={busy || !ready}
             selectedRole={role}
             customRole={custom}
@@ -102,18 +91,8 @@ export default function App() {
             onCustomRoleChange={setCustom}
             rolesList={roles}
           />
-          <section
-            className="scroll-mt-32 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10"
-            id="sample-report"
-          >
-            {warning && <p role="alert">{warning}</p>}
-            <AnalysisWorkspace
-              analysisResult={null}
-              completed={demo}
-              onCompletedChange={setDemo}
-              onNavigateToTab={go}
-            />
-          </section>
+          {warning && <p role="alert">{warning}</p>}
+          <FeatureTour go={go} />
         </main>
       </div>
     )
@@ -158,24 +137,25 @@ export default function App() {
         ) : (
           <div className="stack" key={tab === 'review' ? 'review' : scan?.id}>
             {tab === 'library' && <ResumeLibrary scans={scans} open={open} remove={remove} />}
-            {tab === 'analysis' && (
+            {tab === 'analysis' && scan && (
               <AnalysisWorkspace
-                analysisResult={scan?.result}
-                completed={scan?.completed ?? demo}
-                onCompletedChange={(completed) =>
-                  scan ? save({ ...scan, completed }) : setDemo(completed)
-                }
+                analysisResult={scan.result}
+                completed={scan.completed}
+                onCompletedChange={(completed) => save({ ...scan, completed })}
                 onNavigateToTab={go}
               />
             )}
-            {!scan && ['qa', 'improvement', 'interview', 'ats', 'rewriter', 'plan'].includes(tab) && (
-              <section className="panel">
-                <h2>Start with a resume</h2>
-                <button className="primary" onClick={() => go('scan')}>
-                  Scan a resume
-                </button>
-              </section>
-            )}
+            {!scan &&
+              ['analysis', 'qa', 'improvement', 'interview', 'ats', 'rewriter', 'plan'].includes(
+                tab,
+              ) && (
+                <section className="panel">
+                  <h2>Start with a resume</h2>
+                  <button className="primary" onClick={() => go('scan')}>
+                    Scan a resume
+                  </button>
+                </section>
+              )}
             {tab === 'qa' && scan && <QAWorkspace {...props} />}
             {tab === 'interview' && scan && <InterviewWorkspace scan={scan} save={save} {...props} />}
             {tab === 'improvement' && scan && <ImprovementWorkspace {...props} />}
