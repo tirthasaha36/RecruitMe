@@ -32,49 +32,42 @@ from backend.agent import FastResumeAnalysisAgent, ModelError, RoleError
 GROQ_API_KEY = os.getenv("GROQ_API_KEY", "")
 FRONTEND_URL = os.getenv("FRONTEND_URL", "")
 
-# Standard role requirements catalog
+# Each preset measures capabilities. Alternative stacks satisfy the same criterion.
+# Explicit job postings bypass these presets.
 ROLE_REQUIREMENTS = {
     "AI/ML Engineer": [
-        "Python", "PyTorch", "TensorFlow", "Machine Learning", "Deep Learning",
-        "MLOps", "Scikit-Learn", "NLP", "Computer Vision", "Reinforcement Learning",
-        "Hugging Face", "Data Engineering", "Feature Engineering", "AutoML"
+        "ML programming", "Data preparation", "Feature engineering",
+        "Model training", "Model evaluation", "Model deployment",
     ],
     "Frontend Engineer": [
-        "React", "Vue", "Angular", "HTML5", "CSS3", "JavaScript", "TypeScript",
-        "Next.js", "Svelte", "Bootstrap", "Tailwind CSS", "GraphQL", "Redux",
-        "WebAssembly", "Three.js", "Performance Optimization"
+        "JavaScript or TypeScript", "HTML", "CSS", "Component-based UI development",
+        "API integration", "UI testing", "Web performance",
     ],
     "Backend Engineer": [
-        "Python", "Java", "Node.js", "REST APIs", "Cloud services", "Kubernetes",
-        "Docker", "GraphQL", "Microservices", "gRPC", "Spring Boot", "Flask", 
-        "FastAPI", "SQL & NoSQL DataBases", "Redis", "RabbitMQ", "CI/CD"
+        "Server-side programming", "API development", "Database operations",
+        "Authentication or authorization", "Automated testing", "Service deployment",
     ],
     "Data Engineer": [
-        "Python", "SQL", "Apache Spark", "Hadoop", "Kafka", "ETL Pipelines",
-        "Airflow", "BigQuery", "Redshift", "Data Warehousing", "Snowflake",
-        "Azure Data Factory", "GCP", "AWS Glue", "DBT"
+        "Data processing code", "SQL", "Data pipelines", "Workflow orchestration",
+        "Data warehousing", "Data quality checks",
     ],
     "DevOps Engineer": [
-        "Kubernetes", "Docker", "Terraform", "CI/CD", "AWS", "Azure", "GCP",
-        "Jenkins", "Ansible", "Prometheus", "Grafana", "Helm", "Linux Administration",
-        "Networking", "Site Reliability Engineering (SRE)"
+        "Linux administration", "CI/CD", "Containerization", "Infrastructure as code",
+        "Cloud infrastructure", "Monitoring and alerting",
     ],
     "Full Stack Developer": [
-        "JavaScript", "TypeScript", "React", "Node.js", "Express", "MongoDB",
-        "SQL", "HTML5", "CSS3", "RESTful APIs", "Git", "CI/CD", "Cloud Services",
-        "Responsive Design", "Authentication & Authorization"
+        "Frontend development", "Server-side programming", "API development",
+        "Database operations", "Authentication or authorization", "Automated testing",
+        "Application deployment",
     ],
     "Product Manager": [
-        "Product Strategy", "User Research", "Agile Methodologies", "Roadmapping",
-        "Market Analysis", "Stakeholder Management", "Data Analysis", "User Stories",
-        "Product Lifecycle", "A/B Testing", "KPI Definition", "Prioritization",
-        "Competitive Analysis", "Customer Journey Mapping"
+        "Product strategy", "User research", "Roadmapping", "Prioritization",
+        "Stakeholder management", "Product analytics", "Product delivery",
     ],
     "Data Scientist": [
-        "Python", "R", "SQL", "Machine Learning", "Statistics", "Data Visualization",
-        "Pandas", "NumPy", "Scikit-learn", "Jupyter", "Hypothesis Testing",
-        "Experimental Design", "Feature Engineering", "Model Evaluation"
-    ]
+        "Data analysis code", "SQL", "Statistical analysis", "Data visualization",
+        "Feature engineering", "Model training", "Model evaluation",
+    ],
 }
 
 app = FastAPI(

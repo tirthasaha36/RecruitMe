@@ -6,7 +6,7 @@ Compare a resume with a target role, turn skill gaps into a checklist, and expor
 
 ## Reading the report
 
-Use a preset for broad coverage, enter a title for AI-suggested criteria, or paste a posting for a more focused review. The posting takes priority. The API checks extracted terms against the posting and compares each criterion with the uploaded text. Use text-based PDF or TXT resumes up to 24,000 characters.
+Presets score broad capabilities, so interchangeable frameworks count toward one criterion. Use a preset for broad coverage, enter a title for AI-suggested criteria, or paste a posting for a more focused review. The posting takes priority. The API checks extracted terms against the posting and compares each criterion with the uploaded text. Use text-based PDF or TXT resumes up to 24,000 characters.
 
 Expand each criterion to inspect its source. Scores award 0 points for no cited evidence, 3 for a mention, 7 for applied work and 10 for a documented outcome. The overall score is the rounded average converted to a 100-point scale. This measures resume coverage. It cannot establish competence or predict hiring outcomes.
 

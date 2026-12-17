@@ -112,7 +112,7 @@ class FastResumeAnalysisAgent:
 
     def extract_skills_from_jd(self, text: str, *, title_only=False) -> List[str]:
         instruction = (
-            "Infer 6 to 10 typical skills for this job title."
+            "Infer 5 to 8 core capabilities for this job title. Group interchangeable tools into one capability and omit niche extras."
             if title_only else
             "Extract up to 12 core skills explicitly required in this posting. "
             "Use exact short phrases from the posting. Omit optional qualifications."
@@ -150,7 +150,14 @@ class FastResumeAnalysisAgent:
         "reason":"one sentence explaining the evidence","action":"one specific next step"}]}
         Levels: absent = no direct evidence (empty quote), listed = name or list only,
         applied = concrete use in a project or work task, outcome = use with a specific result.
-        Do not infer related technologies. For non-absent findings copy one short contiguous
+        For a general capability, accept direct work with any appropriate tool.
+        For example, React, Vue or Angular projects can each demonstrate component UI development.
+        An "or" criterion needs only one alternative. HTML5 counts as HTML and CSS3 as CSS.
+        Never assume one named technology from another. React alone does not prove
+        JavaScript, TypeScript, HTML or CSS. For named tools include the actual tool
+        name in the excerpt along with the action, not just a list fragment. Do not infer testing from development.
+        Short action statements can show applied work. A bare tool list is only listed.
+        For non-absent findings copy one short contiguous
         excerpt verbatim (max 320 characters), preserving punctuation and capitalization.
         Never paraphrase quotes or use ellipses. Avoid unrelated personal data.
         For absent or listed skills suggest a practical exercise or ask for real evidence.

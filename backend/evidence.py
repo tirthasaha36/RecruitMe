@@ -24,6 +24,39 @@ def normalize(text):
     return " ".join(text.split())
 
 
+# Explicit technologies require direct mentions in the cited passage.
+NAMED_TECHNOLOGIES = {
+    "html": r"html5?",
+    "css": r"css3?",
+    "javascript or typescript": r"javascript|typescript|js|ts",
+    "javascript": r"javascript|js",
+    "typescript": r"typescript|ts",
+    "sql": r"sql|postgres(?:ql)?|mysql|sqlite|tsql",
+    "react": r"react(?:\.?(?:js|jsx))?",
+    "angular": r"angular(?:js)?",
+    "vue": r"vue(?:\.?js)?",
+}
+
+
+def is_mention(quote):
+    """Keep keyword lists at mention level without penalizing concise action bullets."""
+    text = quote.lstrip("-* ").strip()
+    if re.match(r"^(?:technical )?(?:skills|technologies|tools|stack)\s*:", text, re.I):
+        return True
+    if len(text.split()) <= 1:
+        return True
+    if re.match(r"^(?:[a-z]{2,}ed|built|wrote|led|ran|grew|cut|drove|made|taught|won|"
+                r"build|write|ship|deploy|test|use|manage|maintain|develop|design|train|run)\b", text, re.I):
+        return False
+    # Comma-separated short tool names, with no surrounding statement.
+    parts = re.split(r"[,|;]", text)
+    if len(parts) > 1 and all(len(part.split()) <= 2 for part in parts):
+        return True
+    if len(text.split()) <= 3:
+        return not re.search(r"\b(?:built|wrote|led|[a-z]{2,}ed)\b", text, re.I)
+    return False
+
+
 def evaluate(text, skills, payload, role):
     source = normalize(text)
     findings = Review.model_validate(payload).findings
@@ -40,10 +73,13 @@ def evaluate(text, skills, payload, role):
             quote = ""
         elif not quote or quote not in source:
             raise ValueError("Untraceable evidence")
-        score = POINTS[item.level]
-        # A skill heading or short keyword cannot establish applied experience.
-        if score > 3 and (len(quote.split()) < 4 or
-                          re.match(r"^(technical )?(skills|technologies|tools|stack)\s*:", quote, re.I)):
+        pattern = NAMED_TECHNOLOGIES.get(skill.casefold())
+        if quote and pattern and not re.search(rf"\b(?:{pattern})\b", quote, re.I):
+            quote = ""
+            item.reason = f"The cited passage did not explicitly identify {skill}."
+            item.action = f"If you used {skill}, describe the task where you applied it."
+        score = POINTS[item.level] if quote else 0
+        if score > 3 and is_mention(quote):
             score = 3
         scores[skill] = score
         quotes[skill] = quote

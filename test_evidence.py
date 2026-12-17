@@ -21,6 +21,32 @@ class EvidenceTests(unittest.TestCase):
         self.assertEqual(report["overall_score"], 33)
         self.assertNotIn("selected", report)
 
+    def test_concise_action_and_keyword_list(self):
+        for text, expected in [
+            ("Built React dashboards", 7), ("Deployed FastAPI", 7),
+            ("React", 3), ("React, Vue, Angular, Svelte", 3),
+            ("Skills: React, JavaScript, TypeScript", 3),
+        ]:
+            with self.subTest(text=text):
+                skill = "FastAPI" if "FastAPI" in text else "React"
+                finding = dict(skill=skill, quote=text, reason="Test", level="applied")
+                result = evaluate(text, [skill], {"findings": [finding]}, "Developer")
+                self.assertEqual(result["skill_scores"][skill], expected)
+
+    def test_separate_job_requirements_are_not_merged(self):
+        items = [dict(skill="React", quote="Built React dashboards", reason="Project", level="applied"),
+                 dict(skill="Vue", quote="", reason="No mention", level="absent")]
+        report = evaluate("Built React dashboards", ["React", "Vue"], {"findings": items}, "Job")
+        self.assertEqual(report["overall_score"], 35)
+
+    def test_react_alone_cannot_prove_html_or_css(self):
+        skills = ["Component-based UI development", "HTML", "CSS", "JavaScript or TypeScript"]
+        items = [dict(skill=skill, quote="Built React dashboards", reason="Project", level="applied")
+                 for skill in skills]
+        report = evaluate("Built React dashboards", skills, {"findings": items}, "Frontend Engineer")
+        self.assertEqual(list(report["skill_scores"].values()), [7, 0, 0, 0])
+        self.assertFalse(report["skill_evidence"]["CSS"])
+
     def test_fabricated_quote(self):
         self.items[1]["quote"] = "I built 42 websites"
         with self.assertRaises(ValueError):
