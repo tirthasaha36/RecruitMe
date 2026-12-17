@@ -4,14 +4,14 @@ import { Applications } from './components/Applications'
 import { Scanner } from './components/Scanner'
 import { useEffect, useState } from 'react'
 import { tabs } from './navigation'
-import { LandingNav, Navbar } from './components/Navbar'
+import { Navbar } from './components/Navbar'
 import { HeroSection } from './components/HeroSection'
 import { AnalysisWorkspace } from './components/AnalysisWorkspace'
 import { QAWorkspace } from './components/QAWorkspace'
 import { InterviewWorkspace } from './components/InterviewWorkspace'
 import { ImprovementWorkspace } from './components/ImprovementWorkspace'
 import { ResumeRewriterWorkspace } from './components/ResumeRewriterWorkspace'
-import { Home } from './components/Home'
+import { ResumeLibrary } from './components/ResumeLibrary'
 import { useLibrary, type Scan } from './library'
 import { api } from './api'
 import type { ActiveTab } from './types'
@@ -21,7 +21,6 @@ export default function App() {
   const [id, select] = useState('')
   const scan = scans.find((s) => s.id === id) ?? scans[0]
   const [tab, setTab] = useState<ActiveTab>('scan')
-  const [compact, collapse] = useState(false)
   const [light, setLight] = useState(() => localStorage.getItem('rm-theme') === 'light')
   const [roles, setRoles] = useState<string[]>([])
   const [role, setRole] = useState('Frontend Engineer')
@@ -70,13 +69,23 @@ export default function App() {
       loading(false)
     }
   }
+  function theme() {
+    localStorage.setItem('rm-theme', light ? 'dark' : 'light')
+    setLight(!light)
+  }
   if (tab === 'scan') {
     function showSample() {
       document.getElementById('sample-report')?.scrollIntoView({ behavior: 'smooth' })
     }
     return (
       <div className="stripe-mesh-gradient min-h-screen">
-        <LandingNav go={go} showSample={showSample} />
+        <Navbar
+          active={tab}
+          go={go}
+          light={light}
+          theme={theme}
+          showSample={scan ? undefined : showSample}
+        />
         <main>
           <HeroSection
             onFileSelected={analyze}
@@ -112,17 +121,8 @@ export default function App() {
   const currentRole = scan?.result.target_role || role
   const props = { hasResume: !!scan, resumeFile: scan?.file, role: currentRole, targetRole: currentRole }
   return (
-    <div className={'workspace' + (compact ? ' compact' : '') + (light ? ' light' : '')}>
-      <Navbar
-        active={tab}
-        go={go}
-        collapse={() => collapse(!compact)}
-        light={light}
-        theme={() => {
-          localStorage.setItem('rm-theme', light ? 'dark' : 'light')
-          setLight(!light)
-        }}
-      />
+    <div className={'workspace' + (light ? ' light' : '')}>
+      <Navbar active={tab} go={go} light={light} theme={theme} />
       <main className="desk">
         <header className="line top">
           <b>{tabs.find((t) => t[0] === tab)?.[1]}</b>
@@ -150,7 +150,7 @@ export default function App() {
           <div className="panel animate-pulse">Opening library...</div>
         ) : (
           <div className="stack" key={tab === 'review' ? 'review' : scan?.id}>
-            {tab === 'home' && <Home scans={scans} go={go} open={open} remove={remove} />}
+            {tab === 'library' && <ResumeLibrary scans={scans} open={open} remove={remove} />}
             {tab === 'analysis' && (
               <AnalysisWorkspace
                 analysisResult={scan?.result}

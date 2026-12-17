@@ -1,26 +1,29 @@
-import { UsersRound } from 'lucide-react'
-import { Map } from 'lucide-react'
-import { Kanban } from 'lucide-react'
-import { ScanSearch } from 'lucide-react'
 import {
-  LayoutDashboard,
+  Library,
   AudioLines,
   ChartNoAxesCombined,
   FilePenLine,
   MessagesSquare,
   TrendingUp,
   ScanLine,
+  UsersRound,
+  Map,
+  Kanban,
+  ScanSearch,
 } from 'lucide-react'
-export const tabs = [
-  ['home', 'Dashboard', LayoutDashboard],
-  ['scan', 'New scan', ScanLine],
-  ['analysis', 'Evidence report', ChartNoAxesCombined],
-  ['ats', 'ATS scanner', ScanSearch],
+
+export const primaryTools = [
+  ['analysis', 'Analysis', ChartNoAxesCombined],
   ['qa', 'Resume Q&A', MessagesSquare],
+  ['interview', 'Interview', AudioLines],
   ['improvement', 'Suggestions', TrendingUp],
-  ['rewriter', 'Resume editor', FilePenLine],
-  ['interview', 'Mock interview', AudioLines],
+  ['rewriter', 'Rewriter', FilePenLine],
+] as const
+export const extraTools = [
+  ['library', 'Resume library', Library],
+  ['ats', 'ATS scanner', ScanSearch],
   ['jobs', 'Applications', Kanban],
   ['plan', 'Learning plan', Map],
   ['review', 'Recruiter', UsersRound],
 ] as const
+export const tabs = [...primaryTools, ...extraTools, ['scan', 'New scan', ScanLine]] as const

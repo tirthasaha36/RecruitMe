@@ -1,98 +1,115 @@
-import { PanelLeft, Moon, Sun } from 'lucide-react'
-import { tabs } from '../navigation'
+import { useEffect, useRef, useState } from 'react'
+import { ChevronDown, Moon, Sun, ScanLine } from 'lucide-react'
+import { extraTools, primaryTools } from '../navigation'
 import type { ActiveTab } from '../types'
+
 interface Props {
   active: ActiveTab
   go: (tab: ActiveTab) => void
-  collapse: () => void
   light: boolean
   theme: () => void
-}
-export function Navbar({ active, go, collapse, light, theme }: Props) {
-  return (
-    <aside className="rail">
-      <div className="line">
-        <button className="brand" onClick={() => go('scan')} aria-label="RecruitMe home">
-          <img src="/recruitme-logo.svg" width="32" alt="" />
-          <span>RecruitMe</span>
-        </button>
-        <button className="collapse-nav" aria-label="Toggle sidebar" onClick={collapse}>
-          <PanelLeft size={18} />
-        </button>
-      </div>
-      <select
-        className="mobile-nav field"
-        aria-label="Open workspace"
-        value={active}
-        onChange={(e) => go(e.target.value as ActiveTab)}
-      >
-        {tabs.map(([id, label]) => (
-          <option value={id} key={id}>
-            {label}
-          </option>
-        ))}
-      </select>
-      <nav aria-label="Workspace">
-        {tabs.map(([id, label, Icon]) => (
-          <button
-            key={id}
-            aria-current={id === active ? 'page' : undefined}
-            title={label}
-            aria-label={label}
-            onClick={(e) => {
-              go(id)
-              e.currentTarget.scrollIntoView({ block: 'nearest', inline: 'nearest' })
-            }}
-          >
-            <Icon size={18} />
-            <span>{label}</span>
-          </button>
-        ))}
-      </nav>
-      <button className="theme" aria-label="Switch theme" onClick={theme}>
-        {light ? <Moon size={18} /> : <Sun size={18} />}
-        <span>{light ? 'Dark' : 'Light'} mode</span>
-      </button>
-    </aside>
-  )
+  showSample?: () => void
 }
 
-export function LandingNav({ go, showSample }: { go: Props['go']; showSample: () => void }) {
-  const tools = [
-    ['analysis', 'Analysis'],
-    ['qa', 'Resume Q&A'],
-    ['interview', 'Interview'],
-    ['improvement', 'Suggestions'],
-    ['rewriter', 'Rewriter'],
-  ] as const
+export function Navbar({ active, go, light, theme, showSample }: Props) {
+  const [open, setOpen] = useState(false)
+  const container = useRef<HTMLDivElement>(null)
+  const trigger = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    if (!open) return
+    function dismiss(e: Event) {
+      if (!container.current?.contains(e.target as Node)) setOpen(false)
+    }
+    function escape(e: KeyboardEvent) {
+      if (e.key === 'Escape') {
+        setOpen(false)
+        trigger.current?.focus()
+      }
+    }
+    document.addEventListener('pointerdown', dismiss)
+    document.addEventListener('focusin', dismiss)
+    document.addEventListener('keydown', escape)
+    return () => {
+      document.removeEventListener('pointerdown', dismiss)
+      document.removeEventListener('focusin', dismiss)
+      document.removeEventListener('keydown', escape)
+    }
+  }, [open])
+
+  function visit(id: ActiveTab) {
+    setOpen(false)
+    if (id === 'analysis' && showSample) showSample()
+    else go(id)
+  }
   return (
     <header className="mast">
       <div>
-        <button className="brand" onClick={() => go('scan')}>
+        <button className="brand" onClick={() => visit('scan')} aria-label="RecruitMe home">
           <img src="/recruitme-logo.svg" alt="" width="34" />
           RecruitMe
         </button>
         <nav aria-label="Resume tools">
-          {tools.map(([id, label]) => {
-            const Icon = tabs.find(([key]) => key === id)![2]
-            return (
+          {primaryTools.map(([id, label, Icon]) => (
+            <button
+              key={id}
+              aria-current={
+                id === active || (id === 'analysis' && active === 'scan') ? 'page' : undefined
+              }
+              onClick={() => visit(id)}
+            >
+              <Icon size={16} />
+              {label}
+            </button>
+          ))}
+        </nav>
+        <div className="more-tools" ref={container}>
+          <button
+            className="more-trigger"
+            ref={trigger}
+            aria-expanded={open}
+            aria-controls="extra-tools"
+            onClick={() => setOpen(!open)}
+          >
+            More <ChevronDown size={16} />
+          </button>
+          <div
+            id="extra-tools"
+            className="more-list"
+            hidden={!open}
+            role="group"
+            aria-label="More tools"
+          >
+            {active !== 'scan' && (
+              <button onClick={() => visit('scan')}>
+                <ScanLine size={17} />
+                New scan
+              </button>
+            )}
+            {extraTools.map(([id, label, Icon]) => (
               <button
                 key={id}
-                aria-current={id === 'analysis' ? 'page' : undefined}
-                onClick={() => (id === 'analysis' ? showSample() : go(id))}
+                aria-current={active === id ? 'page' : undefined}
+                onClick={() => visit(id)}
               >
-                <Icon size={16} />
+                <Icon size={17} />
                 {label}
               </button>
-            )
-          })}
-        </nav>
-        <button
-          className="rounded-full border border-[#90AEAD]/40 px-4 py-2 text-sm font-semibold hover:bg-[#20363c]"
-          onClick={() => go('home')}
-        >
-          Dashboard
-        </button>
+            ))}
+            {active !== 'scan' && (
+              <button
+                className="more-theme"
+                onClick={() => {
+                  theme()
+                  setOpen(false)
+                  trigger.current?.focus()
+                }}
+              >
+                {light ? <Moon size={17} /> : <Sun size={17} />}
+                {light ? 'Dark mode' : 'Light mode'}
+              </button>
+            )}
+          </div>
+        </div>
       </div>
     </header>
   )

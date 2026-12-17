@@ -4,13 +4,13 @@ RecruitMe is an account-free workspace for resume reviews, interview practice an
 
 ![RecruitMe resume upload and sample report](docs/landing.png)
 
-Choose **Dashboard** in the top bar for the [workspace and resume library](docs/workspace.png). Choose **New scan** to return to the front page.
+Choose **More** in the top bar to open the resume library, ATS scanner, applications, learning plan or recruiter tools. Select the RecruitMe logo to return to the front page.
 
 ## Workspace guide
 
 | Tool | What you can do |
 | --- | --- |
-| Dashboard | Search saved scans, open a report, download the original or remove a record. The chart compares personal scans with matching roles and criteria. |
+| Resume library | Search saved scans, open a report, download the original or remove a record. The chart compares personal scans with matching roles and criteria. |
 | ATS scanner | Review extraction order, section headings, repeated verbs and phrases. These checks cannot predict a particular employer's screening decision. |
 | Resume editor | Compare changes, accept or reject blocks, edit the draft and save it. Return to ATS scanner to rescan the saved text with the same criteria. |
 | Exports | Download editable DOCX or TXT, or choose Print / Save PDF and select PDF in your browser. PDF parsing reads text only. Original layouts are not preserved. |
