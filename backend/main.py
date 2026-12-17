@@ -84,6 +84,11 @@ allowed_origins = [
     for origin in FRONTEND_URL.split(",")
     if origin.strip()
 ]
+if os.getenv("RENDER_EXTERNAL_HOSTNAME") == "recruitme-wray.onrender.com":
+    allowed_origins.extend([
+        "https://recruit-me-now.vercel.app",
+        "https://recruit-me-cyan.vercel.app",
+    ])
 allowed_origins.extend([
     "http://localhost:5173",
     "http://127.0.0.1:5173",
