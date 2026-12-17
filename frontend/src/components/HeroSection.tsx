@@ -3,7 +3,7 @@ import { ArrowUpRight, CloudUpload, LoaderCircle, ScanLine } from 'lucide-react'
 import type { AnalysisResult } from '../types';
 
 interface HeroSectionProps {
-  onFileSelected: (file: File) => void;
+  onFileSelected: (file: File, description: string) => void;
   showReport: () => void;
   error: string;
   analysisResult: AnalysisResult | null;
@@ -20,6 +20,7 @@ export function HeroSection({
   onFileSelected, isLoading, selectedRole, customRole, onRoleChange,
   onCustomRoleChange, rolesList, analysisResult, error, showReport
 }: HeroSectionProps) {
+  const [description, setDescription] = useState('');
   const picker = useRef<HTMLInputElement>(null);
   const [invalid, setInvalid] = useState('');
   const [hover, setHover] = useState(false);
@@ -34,7 +35,7 @@ export function HeroSection({
       return setInvalid('Choose a non-empty file up to 10 MB.');
     }
     setInvalid('');
-    onFileSelected(file);
+    onFileSelected(file, description.trim());
   }
 
   return <section className="studio">
@@ -55,13 +56,22 @@ export function HeroSection({
       <fieldset disabled={isLoading} className="scanner">
         <h2>{analysisResult ? 'Run another scan' : 'Analyze your resume'}<ArrowUpRight /></h2>
         <label>Target role
-          <select value={selectedRole} onChange={e => onRoleChange(e.target.value)}>
+          <select className="disabled:opacity-50" disabled={!!description.trim()} value={selectedRole} onChange={e => onRoleChange(e.target.value)}>
             {Array.from(new Set([selectedRole,...rolesList])).map(role => <option key={role}>{role}</option>)}
           </select>
         </label>
         <label>Custom role <span>(optional)</span>
           <input placeholder="e.g. Senior UX Engineer" value={customRole} onChange={e => onCustomRoleChange(e.target.value)} />
         </label>
+        <details className="text-sm">
+          <summary className="font-semibold cursor-pointer">Match a job description</summary>
+          <p className="my-2 text-xs text-[#506266]">Paste a posting to use its required skills instead of the preset. A custom title alone uses AI-suggested criteria.</p>
+          <textarea aria-label="Job description" rows={4} maxLength={12000} value={description}
+            placeholder="Paste responsibilities and required skills"
+            className="rounded-xl p-3 border w-full resize-y"
+            onChange={e => setDescription(e.target.value)} />
+          {description && <button onClick={() => setDescription('')} className="text-xs underline">Clear posting</button>}
+        </details>
         <input hidden type="file" ref={picker} accept=".pdf,.txt"
           onChange={e => { choose(e.target.files); e.target.value = ''; }} />
         <button className="dropzone" data-hover={hover}

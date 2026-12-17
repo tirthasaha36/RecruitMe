@@ -11,6 +11,7 @@ const API_BASE = (
   '/api'
 ).replace(/\/$/, '');
 
+const criteria = new WeakMap<File, string[]>();
 const sessions = new WeakMap<File, string>();
 
 function sessionConfig(file?: File | null) {
@@ -52,6 +53,7 @@ export const api = {
 
     const res = await axios.post(`${API_BASE}/analyze`, formData);
 
+    criteria.set(resumeFile, res.data.extracted_skills);
     sessions.set(resumeFile, res.headers['x-resume-session']);
     return res.data;
   },
@@ -59,6 +61,7 @@ export const api = {
   async restoreResume(file: File, role?: string): Promise<void> {
     const formData = new FormData();
     formData.append('resume_file', file);
+    criteria.get(file)?.forEach(skill => formData.append('criteria', skill));
     if (role) formData.append('role', role);
     const res = await axios.post(`${API_BASE}/session/restore`, formData);
     sessions.set(file, res.headers['x-resume-session']);

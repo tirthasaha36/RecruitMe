@@ -33,3 +33,23 @@ class EvidenceTests(unittest.TestCase):
         self.items.pop()
         with self.assertRaises(ValueError):
             self.review()
+
+
+class RoleTests(unittest.TestCase):
+    def test_posting_excludes_invented_and_duplicate_skills(self):
+        from unittest.mock import patch
+        from backend.agent import FastResumeAnalysisAgent
+        agent = FastResumeAnalysisAgent("offline")
+        with patch.object(agent, "_get_llm") as llm:
+            llm.return_value.invoke.return_value.content = '{"skills":["SQL","sql","AWS","Tableau"]}'
+            self.assertEqual(agent.extract_skills_from_jd("SQL and Tableau required"), ["SQL", "Tableau"])
+
+    def test_custom_title(self):
+        from unittest.mock import patch
+        from backend.agent import FastResumeAnalysisAgent
+        agent = FastResumeAnalysisAgent("offline")
+        with patch.object(agent, "extract_skills_from_jd", return_value=["Typography"]) as extract:
+            with patch.object(agent, "analyze_resume_fast"):
+                agent.process_and_analyze("cv.txt", b"Design", "Designer")
+            extract.assert_called_once_with("Designer", title_only=True)
+            self.assertEqual(agent.extracted_skills, ["Typography"])

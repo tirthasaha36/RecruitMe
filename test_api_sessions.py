@@ -17,7 +17,7 @@ class SessionTests(unittest.TestCase):
         self.addCleanup(key.stop)
 
     def restore(self, text):
-        response = self.client.post("/api/session/restore", files={"resume_file": ("cv.txt", text)})
+        response = self.client.post("/api/session/restore", data={"role": "Frontend Engineer"}, files={"resume_file": ("cv.txt", text)})
         self.assertEqual(response.status_code, 200)
         return response.headers["X-Resume-Session"]
 
@@ -38,7 +38,7 @@ class SessionTests(unittest.TestCase):
     @patch.object(main.FastResumeAnalysisAgent, "_get_llm")
     def test_provider_failure(self, llm):
         llm.return_value.invoke.side_effect = RuntimeError("private details")
-        response = self.client.post("/api/analyze", files={"resume_file": ("cv.txt", "Example")})
+        response = self.client.post("/api/analyze", data={"role": "Frontend Engineer"}, files={"resume_file": ("cv.txt", "Example")})
         self.assertEqual(response.status_code, 502)
         self.assertNotIn("private details", response.text)
         self.assertNotIn("overall_score", response.json())

@@ -27,7 +27,7 @@ from backend.schemas import (
 
 # Load environment variables
 load_dotenv()
-from backend.agent import FastResumeAnalysisAgent, ModelError
+from backend.agent import FastResumeAnalysisAgent, ModelError, RoleError
 
 GROQ_API_KEY = os.getenv("GROQ_API_KEY", "")
 FRONTEND_URL = os.getenv("FRONTEND_URL", "")
@@ -205,6 +205,8 @@ async def analyze_resume(
     custom_jd_bytes = None
     custom_jd_name = None
     if custom_jd_file:
+        if custom_jd_file.size and custom_jd_file.size > 10 * 1024 * 1024:
+            raise HTTPException(413, "Job description exceeds 10 MB.")
         custom_jd_bytes = await custom_jd_file.read()
         custom_jd_name = custom_jd_file.filename
 
@@ -220,6 +222,8 @@ async def analyze_resume(
         )
         save_session(response, agent)
         return result
+    except RoleError as e:
+        raise HTTPException(422, str(e)) from e
     except ValueError as e:
         raise HTTPException(400, "Choose a readable PDF or UTF-8 text file with up to 24,000 characters.") from e
 
@@ -229,6 +233,7 @@ async def restore_resume_session(
     response: Response,
     resume_file: UploadFile = File(...),
     role: Optional[str] = Form(None),
+    criteria: Optional[List[str]] = Form(None),
 ):
     """Restore resume context after a process restart without rerunning LLM analysis."""
     if resume_file.size is not None and resume_file.size > 10 * 1024 * 1024:
@@ -245,9 +250,11 @@ async def restore_resume_session(
 
     agent.resume_text = resume_text
     agent.target_role = normalized_role or "Custom Role"
-    agent.extracted_skills = ROLE_REQUIREMENTS.get(normalized_role) or [
-        "Python", "System Design", "Problem Solving", "Communication"
-    ]
+    if criteria and (len(criteria) > 30 or any(len(c) > 100 for c in criteria)):
+        raise HTTPException(422, "Invalid role criteria.")
+    agent.extracted_skills = criteria or ROLE_REQUIREMENTS.get(normalized_role) or []
+    if not agent.extracted_skills:
+        raise HTTPException(400, "Analyze this custom role again to restore the criteria.")
     save_session(response, agent)
     return {"status": "restored"}
 

@@ -64,12 +64,14 @@ export function App() {
 
   const [error, setError] = useState('');
 
-  const handleAnalyzeResume = async (file: File) => {
+  const handleAnalyzeResume = async (file: File, description: string) => {
     setError('');
     setIsLoading(true);
 
     try {
-      const result = await api.analyzeResume(file, effectiveTargetRole);
+      const posting = description ? new File([description], 'posting.txt', { type: 'text/plain' }) : undefined;
+      const role = posting ? normalizeRoleInput(customRole) || 'Job description' : effectiveTargetRole;
+      const result = await api.analyzeResume(file, role, posting);
       setResumeFile(file);
       setCompleted([]);
       setAnalysisResult({ ...result, target_role: result.target_role || effectiveTargetRole });
