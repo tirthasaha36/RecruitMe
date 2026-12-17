@@ -60,8 +60,3 @@ For Render, use render.yaml and set GROQ_API_KEY as a secret and FRONTEND_URL to
 
 Run python -m unittest test_api_sessions test_evidence from the repository root for offline session tests. Run npm run lint and npm run build inside frontend to check the app. For browser tests run npx playwright install chromium followed by npm test inside frontend. Alternatively set CHROME_CHANNEL to chrome to use installed Chrome. Tests intercept model requests and use fictional fixtures.
 
-## Project history
-
-This repository previously hosted PingMe. Its last Flutter version is preserved on [archive/pingme](https://github.com/tirthasaha36/RecruitMe/tree/archive/pingme).
-
-The RecruitMe codebase comes from [Chitran21Chakraborty/RecruitMe at 86de1b6](https://github.com/Chitran21Chakraborty/RecruitMe/tree/86de1b60eaa40daf45850325dbf69ba37b474ce0), with contributions by Chitran Chakraborty and [Tirtha Saha](https://github.com/Chitran21Chakraborty/RecruitMe/commit/a5de0e55bce95a6328b90d681abe6d49394f8906). The staged imports below continue that work.
