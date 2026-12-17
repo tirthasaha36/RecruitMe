@@ -36,6 +36,7 @@ async function withResumeRestore<T>(
 }
 
 export const api = {
+  remember(file: File, result: AnalysisResult) { criteria.set(file, result.extracted_skills) },
   async getRoles(): Promise<Record<string, string[]>> {
     const res = await axios.get(`${API_BASE}/roles`);
     return res.data.roles;

@@ -61,7 +61,7 @@ export function HeroSection({
           </select>
         </label>
         <label>Custom role <span>(optional)</span>
-          <input placeholder="e.g. Senior UX Engineer" value={customRole} onChange={e => onCustomRoleChange(e.target.value)} />
+          <input maxLength={80} placeholder="e.g. Senior UX Engineer" value={customRole} onChange={e => onCustomRoleChange(e.target.value)} />
         </label>
         <details className="text-sm">
           <summary className="font-semibold cursor-pointer">Match a job description</summary>
@@ -83,6 +83,7 @@ export function HeroSection({
           {isLoading ? 'Analyzing...' : 'Drop a resume or browse files'}
           <span>PDF or TXT &middot; up to 10 MB &middot; uploads immediately</span>
         </button>
+        <small>Uploads go to the API and Groq for analysis. This browser saves your file and report until you delete them.</small>
         {(invalid || error) && <p role="alert" className="text-red-800 text-sm">{invalid || error}</p>}
       </fieldset>
     </div>

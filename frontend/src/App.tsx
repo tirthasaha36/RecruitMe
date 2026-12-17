@@ -1,177 +1,75 @@
-import { useState, useEffect, useRef } from 'react';
+import {useEffect,useState} from 'react'
+import {Navbar,tabs} from './components/Navbar'
+import {HeroSection} from './components/HeroSection'
+import {AnalysisWorkspace} from './components/AnalysisWorkspace'
+import {QAWorkspace} from './components/QAWorkspace'
+import {InterviewWorkspace} from './components/InterviewWorkspace'
+import {ImprovementWorkspace} from './components/ImprovementWorkspace'
+import {ResumeRewriterWorkspace} from './components/ResumeRewriterWorkspace'
+import {Home} from './components/Home'
+import {useLibrary,type Scan} from './library'
+import {api} from './api'
+import type {ActiveTab} from './types'
 
-import { Navbar } from './components/Navbar';
-import { HeroSection } from './components/HeroSection';
-import { AnalysisWorkspace } from './components/AnalysisWorkspace';
-import { QAWorkspace } from './components/QAWorkspace';
-import { InterviewWorkspace } from './components/InterviewWorkspace';
-import { ImprovementWorkspace } from './components/ImprovementWorkspace';
-import { ResumeRewriterWorkspace } from './components/ResumeRewriterWorkspace';
-import { api } from './api';
-import type { AnalysisResult, ActiveTab } from './types';
-
-const normalizeRoleInput = (value: string): string => {
-  const trimmed = value.trim();
-  if (!trimmed) return '';
-
-  const compact = trimmed.replace(/\s+/g, ' ');
-  const roleMatch = compact.match(
-    /(?:Target\s*[:-]?\s*)?(?:Project\s+Role|Role|Job\s+Role|Position)\s*[:-]?\s*([^\n]+?)(?=\s*(?:Project\s+Role\s+Description|Role\s+Description|Description\s*:|Summary\s*:|Roles\s*&\s*Responsibilities|Must\s+have\s+skills|Good\s+to\s+have\s+skills|Minimum\s+\d+\s+year|Educational\s+Qualification|Additional\s+Information))/i
-  );
-
-  if (roleMatch && roleMatch[1]) {
-    return roleMatch[1].trim();
+export default function App(){
+  const {scans,save,remove,ready,warning}=useLibrary()
+  const [id,select]=useState('')
+  const scan=scans.find(s=>s.id===id)??scans[0]
+  const [tab,setTab]=useState<ActiveTab>('home')
+  const [compact,collapse]=useState(false)
+  const [light,setLight]=useState(()=>localStorage.getItem('rm-theme')==='light')
+  const [roles,setRoles]=useState<string[]>([])
+  const [role,setRole]=useState('Frontend Engineer')
+  const [custom,setCustom]=useState('')
+  const [busy,loading]=useState(false)
+  const [error,fail]=useState('')
+  const [demo,setDemo]=useState<string[]>([])
+  useEffect(()=>{api.getRoles().then(data=>setRoles(Object.keys(data))).catch(()=>fail('API unavailable. Start the local server and refresh.'))},[])
+  function go(t:ActiveTab){
+    setTab(t)
+    window.scrollTo(0,0)
   }
-
-  if (compact.length > 80) {
-    const fallback = compact.split(/\s+(?=(?:Project\s+Role\s+Description|Summary|Roles\s*&\s*Responsibilities|Must\s+have\s+skills|Additional\s+Information))/i)[0];
-    return fallback?.trim() || compact.slice(0, 80).trim();
-  }
-
-  return compact;
-};
-
-export function App() {
-
-  const [roles, setRoles] = useState<Record<string, string[]>>({});
-  const [selectedRole, setSelectedRole] = useState<string>('AI/ML Engineer');
-  const [customRole, setCustomRole] = useState<string>('');
-  const [activeTab, setActiveTab] = useState<ActiveTab>('analysis');
-  const [analysisResult, setAnalysisResult] = useState<AnalysisResult | null>(null);
-  const [resumeFile, setResumeFile] = useState<File | null>(null);
-  const [isLoading, setIsLoading] = useState<boolean>(false);
-
-  const [completed, setCompleted] = useState<string[]>([]);
-  const workspaceRef = useRef<HTMLDivElement>(null);
-  const effectiveTargetRole = normalizeRoleInput(customRole) || selectedRole;
-
-  const handleTabChange = (tab: ActiveTab) => {
-    setActiveTab(tab);
-    workspaceRef.current?.scrollIntoView({ behavior: 'smooth' });
-  };
-
-  useEffect(() => {
-    async function loadRoles() {
-      try {
-        const data = await api.getRoles();
-        setRoles(data);
-      } catch (e) {
-        console.error('Could not fetch roles from backend:', e);
-      }
-    }
-    loadRoles();
-  }, []);
-
-  const [error, setError] = useState('');
-
-  const handleAnalyzeResume = async (file: File, description: string) => {
-    setError('');
-    setIsLoading(true);
-
+  function open(s:Scan){select(s.id);go('analysis')}
+  async function analyze(file:File,posting:string){
+    loading(true)
+    fail('')
     try {
-      const posting = description ? new File([description], 'posting.txt', { type: 'text/plain' }) : undefined;
-      const role = posting ? normalizeRoleInput(customRole) || 'Job description' : effectiveTargetRole;
-      const result = await api.analyzeResume(file, role, posting);
-      setResumeFile(file);
-      setCompleted([]);
-      setAnalysisResult({ ...result, target_role: result.target_role || effectiveTargetRole });
-      setActiveTab('analysis');
-
-      setTimeout(() => {
-        workspaceRef.current?.scrollIntoView({ behavior: 'smooth' });
-      }, 200);
-
-    } catch (err: any) {
-      console.error('Error analyzing resume:', err);
-      const msg = err?.response?.data?.detail || err?.message || 'Error evaluating resume';
-      setError(typeof msg === 'string' ? msg : 'Check your PDF and try again.');
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  return (
-    <div className="min-h-screen bg-[#122026] text-[#FBE9D0] flex flex-col selection:bg-[#E64833] selection:text-white stripe-mesh-gradient">
-      
-      {/* Top Navbar */}
-      <Navbar
-        activeTab={activeTab}
-        onTabChange={handleTabChange}
-        hasResume={!!analysisResult}
-        onUploadClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-      />
-
-      {/* Hero Section */}
-      <HeroSection
-        onFileSelected={handleAnalyzeResume}
-        showReport={() => handleTabChange('analysis')}
-        error={error}
-        analysisResult={analysisResult}
-        isLoading={isLoading}
-        selectedRole={selectedRole}
-        customRole={customRole}
-        onRoleChange={(role) => {
-          setSelectedRole(role);
-          setCustomRole('');
-        }}
-        onCustomRoleChange={(role) => setCustomRole(role)}
-        rolesList={Object.keys(roles).length > 0 ? Object.keys(roles) : [
-          'AI/ML Engineer',
-          'Frontend Engineer',
-          'Backend Engineer',
-          'Data Engineer',
-          'DevOps Engineer',
-          'Full Stack Developer',
-          'Product Manager',
-          'Data Scientist'
-        ]}
-      />
-
-      {/* Main Interactive Workspaces Container */}
-      <main ref={workspaceRef} className="scroll-mt-32 flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-10">
-        {/* Tab Workspace Content */}
-        <div className="transition-all duration-300">
-          {activeTab === 'analysis' && (
-            <AnalysisWorkspace
-              analysisResult={analysisResult}
-              completed={completed}
-              onCompletedChange={setCompleted}
-              onNavigateToTab={handleTabChange}
-            />
-          )}
-
-          {activeTab === 'qa' && (
-            <QAWorkspace hasResume={!!analysisResult} resumeFile={resumeFile} role={analysisResult?.target_role || effectiveTargetRole} />
-          )}
-
-          {activeTab === 'interview' && (
-            <InterviewWorkspace hasResume={!!analysisResult} resumeFile={resumeFile} role={analysisResult?.target_role || effectiveTargetRole} />
-          )}
-
-          {activeTab === 'improvement' && (
-            <ImprovementWorkspace
-              hasResume={!!analysisResult}
-              targetRole={analysisResult?.target_role || effectiveTargetRole}
-              resumeFile={resumeFile}
-            />
-          )}
-
-          {activeTab === 'rewriter' && (
-            <ResumeRewriterWorkspace
-              hasResume={!!analysisResult}
-              targetRole={analysisResult?.target_role || effectiveTargetRole}
-              resumeFile={resumeFile}
-            />
-          )}
-        </div>
-
-      </main>
-
-      <footer className="border-t border-white/10 py-8 text-center text-sm text-[#90AEAD]">
-        RecruitMe &middot; <a href="https://github.com/tirthasaha36/RecruitMe">GitHub</a> &middot; <a href="https://github.com/Chitran21Chakraborty/RecruitMe">Original project</a>
-      </footer>
-    </div>
-  );
+      const result=await api.analyzeResume(file,custom.trim()||(posting?'Job description':role),
+        posting?new File([posting],'posting.txt',{type:'text/plain'}):undefined)
+      const s:Scan={id:crypto.randomUUID(),created:Date.now(),file,posting,result,completed:[]}
+      save(s)
+      open(s)
+    }catch(e:any){
+      const msg=e.response?.data?.detail
+      fail(typeof msg==='string'?msg:'Scan failed. Check your connection and document.')
+      go('scan')
+    }finally{loading(false)}
+  }
+  const currentRole=scan?.result.target_role||role
+  const props={hasResume:!!scan,resumeFile:scan?.file,role:currentRole,targetRole:currentRole}
+  return <div className={'workspace'+(compact?' compact':'')+(light?' light':'')}>
+    <Navbar active={tab} go={go} collapse={()=>collapse(!compact)} light={light}
+      theme={()=>{localStorage.setItem('rm-theme',light?'dark':'light');setLight(!light)}}/>
+    <main className="desk">
+      <header className="line top"><b>{tabs.find(t=>t[0]===tab)?.[1]}</b>
+        {busy?<span role="status">Analyzing resume...</span>:scans.length>0?
+          <select className="field" aria-label="Active resume" value={scan.id} onChange={e=>select(e.target.value)}>
+            {scans.map(s=><option key={s.id} value={s.id}>{s.file.name} / {s.result.target_role} / {new Date(s.created).toLocaleString()}</option>)}
+          </select>:<small>Local workspace</small>}
+      </header>
+      {warning&&<p role="alert">{warning}</p>}
+      {!ready?<div className="panel animate-pulse">Opening library...</div>:<div className="stack" key={scan?.id}>
+        {tab==='home'&&<Home scans={scans} go={go} open={open} remove={remove}/>}
+        {tab==='scan'&&<HeroSection onFileSelected={analyze} showReport={()=>go('analysis')} error={error} analysisResult={scan?.result}
+          isLoading={busy} selectedRole={role} customRole={custom} onRoleChange={r=>{setRole(r);setCustom('')}} onCustomRoleChange={setCustom} rolesList={roles}/>}
+        {tab==='analysis'&&<AnalysisWorkspace analysisResult={scan?.result} completed={scan?.completed??demo}
+          onCompletedChange={completed=>scan?save({...scan,completed}):setDemo(completed)} onNavigateToTab={go}/>}
+        {tab==='qa'&&<QAWorkspace {...props}/>}
+        {tab==='interview'&&<InterviewWorkspace {...props}/>}
+        {tab==='improvement'&&<ImprovementWorkspace {...props}/>}
+        {tab==='rewriter'&&<ResumeRewriterWorkspace {...props}/>}
+      </div>}
+      <footer><a href="https://github.com/tirthasaha36/RecruitMe">RecruitMe</a> &middot; <a href="https://github.com/Chitran21Chakraborty/RecruitMe">Original project</a></footer>
+    </main>
+  </div>
 }
-
-export default App;

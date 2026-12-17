@@ -214,7 +214,7 @@ ${weaknessesText}
               <span className={done ? 'line-through opacity-70' : ''}>{task}</span>
             </label>;
           })}
-          <p className="text-sm text-[#bed1d0]">Export the report to keep your progress before reloading or starting a new scan.</p>
+          <p className="text-sm text-[#bed1d0]">{result ? 'Progress is saved with this scan in your browser.' : 'Sample progress resets on reload.'}</p>
         </section>
       )}
 

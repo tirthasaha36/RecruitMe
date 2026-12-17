@@ -1,49 +1,26 @@
-import React from 'react';
-import { SignInButton, SignUpButton, UserButton, useUser } from '@clerk/clerk-react';
-import { AudioLines, ChartNoAxesCombined, FilePenLine, MessagesSquare, TrendingUp } from 'lucide-react';
-import type { ActiveTab } from '../types';
+import { LayoutDashboard, AudioLines, ChartNoAxesCombined, FilePenLine, MessagesSquare, TrendingUp, ScanLine, PanelLeft, Moon, Sun } from 'lucide-react'
+import type { ActiveTab } from '../types'
 
-function Account() {
-  const { isSignedIn } = useUser();
-  return isSignedIn ? <UserButton /> : <>
-    <SignInButton mode="modal"><button>Sign in</button></SignInButton>
-    <SignUpButton mode="modal"><button className="hidden sm:block">Sign up</button></SignUpButton>
-  </>;
-}
-
-const tabs = [
-  ['analysis', 'Analysis', ChartNoAxesCombined],
-  ['qa', 'Resume Q&A', MessagesSquare],
-  ['interview', 'Interview', AudioLines],
-  ['improvement', 'Suggestions', TrendingUp],
-  ['rewriter', 'Rewriter', FilePenLine],
-] as const;
+export const tabs = [
+  ['home','Dashboard',LayoutDashboard],
+  ['scan','New scan',ScanLine],
+  ['analysis','Evidence report',ChartNoAxesCombined],
+  ['qa','Resume Q&A',MessagesSquare],
+  ['improvement','Suggestions',TrendingUp],
+  ['rewriter','Resume editor',FilePenLine],
+  ['interview','Mock interview',AudioLines],
+] as const
 
 interface Props {
-  activeTab: ActiveTab;
-  onTabChange: (tab: ActiveTab) => void;
-  hasResume: boolean;
-  onUploadClick: () => void;
+  active:ActiveTab; go:(tab:ActiveTab)=>void; collapse:()=>void; light:boolean; theme:()=>void
 }
-
-export const Navbar: React.FC<Props> = ({ activeTab, onTabChange, hasResume, onUploadClick }) => (
-  <header className="mast">
-    <div>
-      <button className="brand" onClick={onUploadClick}>
-        <img src="/recruitme-logo.svg" alt="" width="34" />RecruitMe
-      </button>
-      <nav aria-label="Resume tools">
-        {tabs.map(([id,label,Icon]) => (
-          <button key={id} aria-current={activeTab === id ? 'page' : undefined}
-            onClick={() => onTabChange(id)}>
-            <Icon size={16} />{label}
-          </button>
-        ))}
-      </nav>
-      <div className="flex items-center gap-4 text-sm">
-        {hasResume && <button onClick={onUploadClick}>New scan</button>}
-        {import.meta.env.VITE_CLERK_PUBLISHABLE_KEY && <Account />}
-      </div>
-    </div>
-  </header>
-);
+export function Navbar({active,go,collapse,light,theme}:Props){
+  return <aside className="rail">
+    <div className="line"><button className="brand" onClick={()=>go('home')} aria-label="RecruitMe dashboard"><img src="/recruitme-logo.svg" width="32" alt=""/><span>RecruitMe</span></button>
+      <button className="collapse-nav" aria-label="Toggle sidebar" onClick={collapse}><PanelLeft size={18}/></button></div>
+    <nav aria-label="Workspace">{tabs.map(([id,label,Icon])=>
+      <button key={id} aria-current={id===active?'page':undefined} title={label} aria-label={label}
+        onClick={()=>go(id)}><Icon size={18}/><span>{label}</span></button>)}</nav>
+    <button className="theme" aria-label="Switch theme" onClick={theme}>{light?<Moon size={18}/>:<Sun size={18}/>}<span>{light?'Dark':'Light'} mode</span></button>
+  </aside>
+}

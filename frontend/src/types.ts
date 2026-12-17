@@ -51,4 +51,4 @@ export interface ImprovedResumeResult {
   markdown_content: string;
 }
 
-export type ActiveTab = 'analysis' | 'qa' | 'interview' | 'improvement' | 'rewriter';
+export type ActiveTab = 'home' | 'scan' | 'analysis' | 'qa' | 'interview' | 'improvement' | 'rewriter';
