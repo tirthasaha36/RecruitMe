@@ -2,7 +2,9 @@
 
 RecruitMe is an account-free workspace for resume reviews, interview practice and job applications. Open the sample report to explore the scoring before sending a file to the API.
 
-![RecruitMe dashboard and local resume library](docs/workspace.png)
+![RecruitMe resume upload and sample report](docs/landing.png)
+
+Choose **Dashboard** in the top bar for the [workspace and resume library](docs/workspace.png). Choose **New scan** to return to the front page.
 
 ## Workspace guide
 

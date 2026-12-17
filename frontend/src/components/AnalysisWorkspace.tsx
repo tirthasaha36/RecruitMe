@@ -96,7 +96,7 @@ ${weaknessesText}
       {!result && (
         <div className="flex flex-wrap items-center gap-3">
           <h2 className="text-2xl font-bold">Sample report</h2>
-          <span className="text-[#bed1d0] text-sm">Fictional profile &middot; Choose New scan for your own report.</span>
+          <span className="text-[#bed1d0] text-sm">Fictional profile &middot; Upload a resume for your own report.</span>
         </div>
       )}
       {/* Top Banner Card: Score & Shortlist status */}

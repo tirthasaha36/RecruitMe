@@ -12,7 +12,7 @@ export function Navbar({ active, go, collapse, light, theme }: Props) {
   return (
     <aside className="rail">
       <div className="line">
-        <button className="brand" onClick={() => go('home')} aria-label="RecruitMe dashboard">
+        <button className="brand" onClick={() => go('scan')} aria-label="RecruitMe home">
           <img src="/recruitme-logo.svg" width="32" alt="" />
           <span>RecruitMe</span>
         </button>
@@ -54,5 +54,46 @@ export function Navbar({ active, go, collapse, light, theme }: Props) {
         <span>{light ? 'Dark' : 'Light'} mode</span>
       </button>
     </aside>
+  )
+}
+
+export function LandingNav({ go, showSample }: { go: Props['go']; showSample: () => void }) {
+  const tools = [
+    ['analysis', 'Analysis'],
+    ['qa', 'Resume Q&A'],
+    ['interview', 'Interview'],
+    ['improvement', 'Suggestions'],
+    ['rewriter', 'Rewriter'],
+  ] as const
+  return (
+    <header className="mast">
+      <div>
+        <button className="brand" onClick={() => go('scan')}>
+          <img src="/recruitme-logo.svg" alt="" width="34" />
+          RecruitMe
+        </button>
+        <nav aria-label="Resume tools">
+          {tools.map(([id, label]) => {
+            const Icon = tabs.find(([key]) => key === id)![2]
+            return (
+              <button
+                key={id}
+                aria-current={id === 'analysis' ? 'page' : undefined}
+                onClick={() => (id === 'analysis' ? showSample() : go(id))}
+              >
+                <Icon size={16} />
+                {label}
+              </button>
+            )
+          })}
+        </nav>
+        <button
+          className="rounded-full border border-[#90AEAD]/40 px-4 py-2 text-sm font-semibold hover:bg-[#20363c]"
+          onClick={() => go('home')}
+        >
+          Dashboard
+        </button>
+      </div>
+    </header>
   )
 }

@@ -96,8 +96,7 @@
   align-content: start;
 }
 .panel,
-.welcome,
-.studio {
+.welcome {
   border: 1px solid var(--line);
   border-radius: 20px;
   padding: clamp(18px, 2.3vw, 32px);
@@ -230,16 +229,6 @@ footer {
   text-align: center;
   padding: 38px 0;
 }
-.studio {
-  background: #10272e;
-  padding: 0;
-}
-.studio h1 {
-  font-size: clamp(42px, 4.8vw, 76px);
-}
-.studio-body {
-  padding: 42px 0;
-}
 .scanner small {
   color: #506266;
 }
@@ -289,14 +278,6 @@ footer {
   }
   .collapse-nav {
     display: none;
-  }
-  .studio-body {
-    flex-direction: column;
-    max-width: 480px;
-    align-items: stretch;
-  }
-  .scanner {
-    width: 100%;
   }
 }
 @media (max-width: 680px) {

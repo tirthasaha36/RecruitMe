@@ -4,7 +4,7 @@ import { Applications } from './components/Applications'
 import { Scanner } from './components/Scanner'
 import { useEffect, useState } from 'react'
 import { tabs } from './navigation'
-import { Navbar } from './components/Navbar'
+import { LandingNav, Navbar } from './components/Navbar'
 import { HeroSection } from './components/HeroSection'
 import { AnalysisWorkspace } from './components/AnalysisWorkspace'
 import { QAWorkspace } from './components/QAWorkspace'
@@ -20,7 +20,7 @@ export default function App() {
   const { scans, save, remove, ready, warning } = useLibrary()
   const [id, select] = useState('')
   const scan = scans.find((s) => s.id === id) ?? scans[0]
-  const [tab, setTab] = useState<ActiveTab>('home')
+  const [tab, setTab] = useState<ActiveTab>('scan')
   const [compact, collapse] = useState(false)
   const [light, setLight] = useState(() => localStorage.getItem('rm-theme') === 'light')
   const [roles, setRoles] = useState<string[]>([])
@@ -70,6 +70,45 @@ export default function App() {
       loading(false)
     }
   }
+  if (tab === 'scan') {
+    function showSample() {
+      document.getElementById('sample-report')?.scrollIntoView({ behavior: 'smooth' })
+    }
+    return (
+      <div className="stripe-mesh-gradient min-h-screen">
+        <LandingNav go={go} showSample={showSample} />
+        <main>
+          <HeroSection
+            onFileSelected={analyze}
+            showReport={showSample}
+            error={error}
+            analysisResult={null}
+            isLoading={busy || !ready}
+            selectedRole={role}
+            customRole={custom}
+            onRoleChange={(r) => {
+              setRole(r)
+              setCustom('')
+            }}
+            onCustomRoleChange={setCustom}
+            rolesList={roles}
+          />
+          <section
+            className="scroll-mt-32 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10"
+            id="sample-report"
+          >
+            {warning && <p role="alert">{warning}</p>}
+            <AnalysisWorkspace
+              analysisResult={null}
+              completed={demo}
+              onCompletedChange={setDemo}
+              onNavigateToTab={go}
+            />
+          </section>
+        </main>
+      </div>
+    )
+  }
   const currentRole = scan?.result.target_role || role
   const props = { hasResume: !!scan, resumeFile: scan?.file, role: currentRole, targetRole: currentRole }
   return (
@@ -112,23 +151,6 @@ export default function App() {
         ) : (
           <div className="stack" key={tab === 'review' ? 'review' : scan?.id}>
             {tab === 'home' && <Home scans={scans} go={go} open={open} remove={remove} />}
-            {tab === 'scan' && (
-              <HeroSection
-                onFileSelected={analyze}
-                showReport={() => go('analysis')}
-                error={error}
-                analysisResult={scan?.result}
-                isLoading={busy}
-                selectedRole={role}
-                customRole={custom}
-                onRoleChange={(r) => {
-                  setRole(r)
-                  setCustom('')
-                }}
-                onCustomRoleChange={setCustom}
-                rolesList={roles}
-              />
-            )}
             {tab === 'analysis' && (
               <AnalysisWorkspace
                 analysisResult={scan?.result}
