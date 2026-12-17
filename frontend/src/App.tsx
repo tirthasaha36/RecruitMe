@@ -167,8 +167,7 @@ export default function App() {
           </div>
         )}
         <footer>
-          <a href="https://github.com/tirthasaha36/RecruitMe">RecruitMe</a> &middot;{' '}
-          <a href="https://github.com/Chitran21Chakraborty/RecruitMe">Original project</a>
+          <a href="https://github.com/tirthasaha36/RecruitMe">RecruitMe</a>
         </footer>
       </main>
     </div>

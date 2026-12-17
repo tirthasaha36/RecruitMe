@@ -36,7 +36,7 @@ export function HeroSection({
   }
 
   return <section className="studio">
-    <svg className="waves" viewBox="0 0 900 300" aria-hidden="true">
+    <svg className="waves" viewBox="0 0 900 300" preserveAspectRatio="none" aria-hidden="true">
       {Array.from({length: 32}, (_,i) => (
         <path key={i} d={`M-10 ${80+i*6} C300 ${440-i*8} 450 ${-160+i*14} 910 ${145+i*3}`} />
       ))}

@@ -21,7 +21,19 @@
 .mast nav button:hover, .mast nav button[aria-current] { color:#fff; background:#20363c; }
 .mast nav button[aria-current] svg, .kicker { color:#ff8965; }
 .studio { position:relative; overflow:hidden; background:radial-gradient(ellipse at 83% 80%,#315757,transparent 55%),linear-gradient(120deg,#09191f,#112b31); }
-.waves { position:absolute; bottom:-13%; left:-10%; width:90%; fill:none; stroke:#73cabe; opacity:.27; pointer-events:none; }
+.waves {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 100%;
+  max-width: none;
+  fill: none;
+  stroke: #73cabe;
+  opacity: .24;
+  mask-image: linear-gradient(to right, #0004 32%, #000 55%);
+  pointer-events: none;
+}
 .studio-body { position:relative; padding:clamp(44px,6vw,92px) 0; gap:48px; }
 .kicker { font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:2px; }
 .studio h1 { font-size:clamp(54px,6.4vw,94px); line-height:1.01; font-weight:800; letter-spacing:-.052em; color:#fff8eb; margin:24px 0; }
@@ -44,7 +56,7 @@
   .studio-body { flex-direction:column; align-items:stretch; gap:28px; max-width:510px; }
   .scanner { width:100%; padding:22px; }
   .intro { font-size:16px; }
-  .waves { width:180%; bottom:30%; }
+  .waves { width:140%; height:90%; mask-image:none; opacity:.16; }
 }
 /* Floating Card 3D Depth & Glass Effects with Petrol/Coral theme */
 .stripe-card {
