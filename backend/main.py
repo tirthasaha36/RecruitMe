@@ -221,7 +221,7 @@ async def analyze_resume(
         save_session(response, agent)
         return result
     except ValueError as e:
-        raise HTTPException(400, "Choose a readable PDF or UTF-8 text file.") from e
+        raise HTTPException(400, "Choose a readable PDF or UTF-8 text file with up to 24,000 characters.") from e
 
 
 @app.post("/api/session/restore")

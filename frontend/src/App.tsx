@@ -1,5 +1,4 @@
 import { useState, useEffect, useRef } from 'react';
-import confetti from 'canvas-confetti';
 
 import { Navbar } from './components/Navbar';
 import { HeroSection } from './components/HeroSection';
@@ -75,15 +74,6 @@ export function App() {
       setCompleted([]);
       setAnalysisResult({ ...result, target_role: result.target_role || effectiveTargetRole });
       setActiveTab('analysis');
-
-      if (result.selected) {
-        confetti({
-          particleCount: 80,
-          spread: 70,
-          origin: { y: 0.6 },
-          colors: ['#E64833', '#90AEAD', '#FBE9D0', '#874F41']
-        });
-      }
 
       setTimeout(() => {
         workspaceRef.current?.scrollIntoView({ behavior: 'smooth' });

@@ -8,8 +8,7 @@ export interface WeaknessDetail {
 
 export interface AnalysisResult {
   overall_score: number;
-  selected: boolean;
-  cutoff_score: number;
+  skill_evidence: Record<string, string>;
   reasoning: string;
   skill_scores: Record<string, number>;
   skill_reasoning: Record<string, string>;

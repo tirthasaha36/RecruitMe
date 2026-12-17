@@ -1,9 +1,6 @@
 import React, { useState } from 'react';
 import { 
   BarChart3, 
-  CheckCircle2, 
-  XCircle, 
-  AlertTriangle, 
   ChevronDown, 
   ChevronUp, 
   Download, 
@@ -32,6 +29,8 @@ export const AnalysisWorkspace: React.FC<AnalysisWorkspaceProps> = ({
 
   const analysisResult = result ?? sample;
 
+  const criteria = Object.entries(analysisResult.skill_scores);
+  const levels: Record<number, string> = { 0: 'No citation', 3: 'Listed', 7: 'Applied', 10: 'Outcome' };
   const tasks = Array.from(new Set([
     ...analysisResult.detailed_weaknesses.flatMap(({ skill, suggestions }) =>
       suggestions.map(action => `${skill} - ${action}`)),
@@ -55,21 +54,23 @@ export const AnalysisWorkspace: React.FC<AnalysisWorkspaceProps> = ({
       (w.example ? `\nExample Bullet Addition:\n${w.example}\n` : '')
     ).join('\n---\n');
 
-    const content = `# ${result ? "" : "Sample "}Candidate Technical Evaluation Report
+    const content = `# ${result ? "" : "Sample "}Resume Evidence Report
 
 **Target Role:** ${analysisResult.target_role || 'General'}
 **Overall Score:** ${analysisResult.overall_score}/100
-**Status:** ${analysisResult.selected ? '✅ Shortlisted (PASSED)' : '❌ Needs Improvement (FAILED)'}
-**Cutoff Benchmark:** ${analysisResult.cutoff_score}/100
+Each criterion has equal weight. Points measure documented evidence only.
 
-## Recruiter Assessment:
+## Evidence by criterion
+${criteria.map(([skill, score]) => `### ${skill} (${score}/10)\n${analysisResult.skill_reasoning[skill] || levels[score]}\n> ${analysisResult.skill_evidence[skill] || 'No citation'}`).join('\n\n')}
+
+## Evidence summary:
 ${analysisResult.reasoning}
 
 ## Strengths (${analysisResult.strengths.length})
-${analysisResult.strengths.map(s => `- ${s} (${analysisResult.skill_scores[s] || 'N/A'}/10)`).join('\n')}
+${analysisResult.strengths.map(s => `- ${s} (${analysisResult.skill_scores[s] ?? 'N/A'}/10)`).join('\n')}
 
 ## Areas for Improvement (${analysisResult.missing_skills.length})
-${analysisResult.missing_skills.map(s => `- ${s} (${analysisResult.skill_scores[s] || 'N/A'}/10)`).join('\n')}
+${analysisResult.missing_skills.map(s => `- ${s} (${analysisResult.skill_scores[s] ?? 'N/A'}/10)`).join('\n')}
 
 ${tasks.length ? `## Action plan
 ${tasks.map(task => `- [${completed.includes(task) ? "x" : " "}] ${task}`).join("\n")}` : ""}
@@ -105,16 +106,15 @@ ${weaknessesText}
           {/* Gauge Column */}
           <div className="lg:col-span-4 flex flex-col items-center justify-center p-4 bg-[#14242c]/90 rounded-2xl border border-[#90AEAD]/20">
             <span className="text-xs font-bold text-[#90AEAD] uppercase tracking-wider mb-2">
-              Overall Benchmark Score
+              Resume evidence
             </span>
             <ScoreGauge
               score={analysisResult.overall_score}
-              cutoff={analysisResult.cutoff_score}
               size={190}
             />
             <div className="mt-3 text-center">
               <span className="text-xs text-[#90AEAD]">
-                Minimum Cutoff: <strong className="text-[#FBE9D0]">{analysisResult.cutoff_score}/100</strong>
+                Equal weight across {criteria.length} criteria
               </span>
             </div>
           </div>
@@ -127,15 +127,7 @@ ${weaknessesText}
                   Target: {analysisResult.target_role || 'Job Profile'}
                 </span>
                 <h2 className="text-2xl sm:text-3xl font-extrabold text-[#FBE9D0]">
-                  {analysisResult.selected ? (
-                    <span className="text-[#90AEAD] flex items-center gap-2">
-                      <CheckCircle2 className="w-8 h-8 text-[#90AEAD]" /> Candidate Shortlisted
-                    </span>
-                  ) : (
-                    <span className="text-[#E64833] flex items-center gap-2">
-                      <XCircle className="w-8 h-8 text-[#E64833]" /> Requires Additional Review
-                    </span>
-                  )}
+                  {analysisResult.strengths.length} of {criteria.length} criteria demonstrated
                 </h2>
               </div>
 
@@ -150,7 +142,7 @@ ${weaknessesText}
 
             {/* Recruiter Evaluation Reason */}
             <div className="p-4 rounded-xl bg-[#14242c]/95 border border-[#90AEAD]/20 text-[#FBE9D0] text-sm leading-relaxed">
-              <strong className="text-[#90AEAD] block mb-1 text-xs uppercase tracking-wider">Recruiter Assessment:</strong>
+              <strong className="text-[#90AEAD] block mb-1 text-xs uppercase tracking-wider">Evidence summary:</strong>
               {analysisResult.reasoning}
             </div>
 
@@ -178,6 +170,35 @@ ${weaknessesText}
         </div>
       </div>
 
+      <section className="stripe-card-dark p-5 sm:p-7">
+        <h3 className="text-xl font-bold">Evidence by criterion</h3>
+        <p className="my-3 text-sm text-[#bed1d0]">Each score reflects what the resume documents. Review the AI interpretation alongside the original text.</p>
+        <div className="flex flex-wrap gap-3 mb-5">
+          {Object.entries(levels).map(([score, label]) =>
+            <span key={score} className="text-xs px-3 py-2 rounded-lg bg-[#14242c]">{score} / 10 &middot; {label}</span>)}
+        </div>
+        {criteria.map(([skill, score]) => (
+          <details className="border-t border-white/10 py-4" key={skill}>
+            <summary className="cursor-pointer">
+              <span className="inline-flex flex-wrap items-center justify-between gap-2 w-[90%] align-middle">
+                <strong>{skill}</strong>
+                <span className="flex items-center gap-3 text-sm text-[#bed1d0]">
+                  {levels[score]}
+                  <span className="w-24 h-2 rounded bg-black/30 overflow-hidden">
+                    <span className="block h-full bg-[#ff946f]" style={{ width: score * 10 + '%' }} />
+                  </span>
+                  {score}/10
+                </span>
+              </span>
+            </summary>
+            <div className="mt-3 space-y-3 text-sm leading-6">
+              {analysisResult.skill_evidence[skill] && <blockquote className="border-l-2 border-[#ff946f] pl-4 break-words">{analysisResult.skill_evidence[skill]}</blockquote>}
+              <p className="text-[#bed1d0]">{analysisResult.skill_reasoning[skill] || levels[score]}</p>
+            </div>
+          </details>
+        ))}
+      </section>
+
       {tasks.length > 0 && (
         <section className="stripe-card-dark p-6 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -196,77 +217,6 @@ ${weaknessesText}
           <p className="text-sm text-[#bed1d0]">Export the report to keep your progress before reloading or starting a new scan.</p>
         </section>
       )}
-
-      {/* Strengths & Missing Skills Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        
-        {/* Strengths */}
-        <div className="stripe-card-dark p-6 border border-[#90AEAD]/25">
-          <div className="flex items-center justify-between mb-4">
-            <div className="flex items-center space-x-2">
-              <div className="w-8 h-8 rounded-lg bg-[#90AEAD]/20 text-[#90AEAD] flex items-center justify-center">
-                <CheckCircle2 className="w-4 h-4" />
-              </div>
-              <h3 className="text-lg font-bold text-[#FBE9D0]">Demonstrated Strengths</h3>
-            </div>
-            <span className="text-xs px-2.5 py-1 rounded-full bg-[#90AEAD]/15 text-[#90AEAD] font-semibold border border-[#90AEAD]/30">
-              {analysisResult.strengths.length} Verified
-            </span>
-          </div>
-
-          <div className="flex flex-wrap gap-2">
-            {analysisResult.strengths.length > 0 ? (
-              analysisResult.strengths.map((skill) => (
-                <div
-                  key={skill}
-                  className="group relative px-3 py-1.5 rounded-xl bg-[#244855]/70 border border-[#90AEAD]/30 text-[#FBE9D0] text-xs font-semibold flex items-center space-x-2 hover:bg-[#356171]/80 transition-colors"
-                >
-                  <span>{skill}</span>
-                  <span className="px-1.5 py-0.5 rounded bg-[#90AEAD]/20 text-[#90AEAD] text-[10px]">
-                    {analysisResult.skill_scores[skill] || '7+'}/10
-                  </span>
-                </div>
-              ))
-            ) : (
-              <p className="text-xs text-[#90AEAD]">No high-proficiency strengths detected in target skill list.</p>
-            )}
-          </div>
-        </div>
-
-        {/* Missing Skills / Improvement Gaps */}
-        <div className="stripe-card-dark p-6 border border-[#90AEAD]/25">
-          <div className="flex items-center justify-between mb-4">
-            <div className="flex items-center space-x-2">
-              <div className="w-8 h-8 rounded-lg bg-[#E64833]/20 text-[#E64833] flex items-center justify-center">
-                <AlertTriangle className="w-4 h-4" />
-              </div>
-              <h3 className="text-lg font-bold text-[#FBE9D0]">Skills Gaps to Bridge</h3>
-            </div>
-            <span className="text-xs px-2.5 py-1 rounded-full bg-[#E64833]/15 text-[#E64833] font-semibold border border-[#E64833]/30">
-              {analysisResult.missing_skills.length} Areas
-            </span>
-          </div>
-
-          <div className="flex flex-wrap gap-2">
-            {analysisResult.missing_skills.length > 0 ? (
-              analysisResult.missing_skills.map((skill) => (
-                <div
-                  key={skill}
-                  className="px-3 py-1.5 rounded-xl bg-[#874F41]/30 border border-[#E64833]/30 text-[#FBE9D0] text-xs font-semibold flex items-center space-x-2"
-                >
-                  <span>{skill}</span>
-                  <span className="px-1.5 py-0.5 rounded bg-[#E64833]/20 text-[#E64833] text-[10px]">
-                    {analysisResult.skill_scores[skill] || '0'}/10
-                  </span>
-                </div>
-              ))
-            ) : (
-              <p className="text-xs text-[#90AEAD]">Exceptional profile! No major skill gaps found.</p>
-            )}
-          </div>
-        </div>
-
-      </div>
 
       {/* Detailed Weakness Breakdown Expanders */}
       {analysisResult.detailed_weaknesses.length > 0 && (

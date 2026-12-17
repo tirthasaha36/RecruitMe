@@ -21,8 +21,7 @@ class WeaknessDetail(BaseModel):
 
 class AnalyzeResponse(BaseModel):
     overall_score: int
-    selected: bool
-    cutoff_score: int = 75
+    skill_evidence: Dict[str, str]
     reasoning: str
     skill_scores: Dict[str, int]
     skill_reasoning: Dict[str, str] = Field(default_factory=dict)
