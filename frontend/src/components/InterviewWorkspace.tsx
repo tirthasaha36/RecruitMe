@@ -12,13 +12,18 @@ import {
 import { api } from '../api';
 import type { InterviewQuestionsResult } from '../types';
 
+import {Practice} from './Practice'
+import type {Scan} from '../library'
+
 interface InterviewWorkspaceProps {
+  scan:Scan;
+  save:(s:Scan)=>void;
   hasResume: boolean;
   resumeFile: File | null;
   role: string;
 }
 
-export const InterviewWorkspace: React.FC<InterviewWorkspaceProps> = ({ hasResume, resumeFile, role }) => {
+export const InterviewWorkspace: React.FC<InterviewWorkspaceProps> = ({ hasResume, resumeFile, role, scan, save }) => {
   const [selectedTypes, setSelectedTypes] = useState<string[]>(['Technical', 'Coding', 'Behavioral']);
   const [difficulty, setDifficulty] = useState<string>('Medium');
   const [numQuestions, setNumQuestions] = useState<number>(3);
@@ -26,7 +31,7 @@ export const InterviewWorkspace: React.FC<InterviewWorkspaceProps> = ({ hasResum
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [copiedIndex, setCopiedIndex] = useState<number | null>(null);
 
-  const availableTypes = ['Basic', 'Technical', 'Experience', 'Scenario', 'Coding', 'Behavioral'];
+  const availableTypes = ['Basic', 'HR', 'Technical', 'Experience', 'Scenario', 'Coding', 'Behavioral'];
 
   const toggleType = (type: string) => {
     if (selectedTypes.includes(type)) {
@@ -90,7 +95,7 @@ export const InterviewWorkspace: React.FC<InterviewWorkspaceProps> = ({ hasResum
           <div>
             <h2 className="text-2xl font-bold text-[#FBE9D0] flex items-center gap-2.5">
               <Mic className="w-6 h-6 text-[#E64833]" />
-              Tailored Interview Loop Generator
+              Interview setup
             </h2>
             <p className="text-xs text-[#90AEAD] mt-1">
               AI crafts targeted questions assessing candidate strengths, weaknesses, and role requirements.
@@ -178,6 +183,7 @@ export const InterviewWorkspace: React.FC<InterviewWorkspaceProps> = ({ hasResum
         </div>
       </div>
 
+      {(result || scan.practice?.length) ? <Practice key={result?.markdown_content} scan={scan} save={save} questions={result?.questions??[]}/> : null}
       {/* Generated Questions List */}
       {result && (
         result.questions.length > 0 ? (

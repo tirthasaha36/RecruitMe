@@ -67,7 +67,7 @@ export default function App(){
           onCompletedChange={completed=>scan?save({...scan,completed}):setDemo(completed)} onNavigateToTab={go}/>}
         {!scan&&['qa','improvement','interview','ats','rewriter','plan'].includes(tab)&&<section className="panel"><h2>Start with a resume</h2><button className="primary" onClick={()=>go('scan')}>Scan a resume</button></section>}
         {tab==='qa'&&scan&&<QAWorkspace {...props}/>}
-        {tab==='interview'&&scan&&<InterviewWorkspace {...props}/>}
+        {tab==='interview'&&scan&&<InterviewWorkspace scan={scan} save={save} {...props}/>}
         {tab==='improvement'&&scan&&<ImprovementWorkspace {...props}/>}
         {tab==='rewriter'&&scan&&<ResumeRewriterWorkspace scan={scan} save={save}/>}
         {tab==='ats'&&scan&&<Scanner scan={scan} scans={scans}/>}
