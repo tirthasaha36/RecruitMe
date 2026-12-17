@@ -18,18 +18,22 @@ Open the local Vite URL and choose **Explore sample report**. Check off a task, 
 
 ## Analyze a resume locally
 
-Use a private, single-user instance. The inherited API shares one active resume per process. Running it for multiple people can expose one person's data to another. Optional Clerk sign-in does not isolate backend sessions.
+Each upload gets a random session token kept in browser memory. The API accepts it for 30 minutes and keeps up to 64 sessions per process. Expired entries are pruned on subsequent uploads. If the session expires, the browser can resend the file on your next request. Use one API worker for this setup.
 
-In a Python 3.11 virtual environment, set GROQ_API_KEY in a local .env file at the repository root. In a second terminal, run these commands from that root.
+Keep the API private until you add server-side authentication and rate limits. Anyone who can reach the API can consume your Groq quota. Clerk currently provides frontend account controls only.
+
+In a Python 3.11 or 3.13 virtual environment, set GROQ_API_KEY in a local .env file at the repository root. In a second terminal, run these commands from that root.
 
 ```sh
-python -m pip install -r requirements.txt
+python -m pip install -r requirements-api.txt
 python -m uvicorn backend.main:app --port 8000
 ```
 
 Vite forwards /api to localhost on port 8000. For another private API, configure VITE_API_URL including /api in frontend/.env.local. Set VITE_CLERK_PUBLISHABLE_KEY there to enable account controls. Selecting or dropping a PDF or TXT file starts the upload immediately. Use only documents you have permission to process with the AI provider. Review generated suggestions against the actual resume.
 
-Run npm run lint and npm run build inside frontend to check the app.
+For Render, use render.yaml and set GROQ_API_KEY as a secret and FRONTEND_URL to the exact frontend origin. For Vercel, set the project root to frontend and VITE_API_URL to the Render URL ending in /api. Never put the Groq key in frontend variables. Deploy the matching frontend and API together.
+
+Run python -m unittest test_api_sessions from the repository root for offline session tests. Run npm run lint and npm run build inside frontend to check the app.
 
 ## Project history
 
