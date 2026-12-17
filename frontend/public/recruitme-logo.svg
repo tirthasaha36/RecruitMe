@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
+  <title id="title">RecruitMe logo</title>
+  <desc id="desc">An orange circular arrow surrounding the letter R</desc>
+  <defs>
+    <linearGradient id="arrow" x1="112" y1="402" x2="398" y2="92" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#B74D45"/>
+      <stop offset="0.48" stop-color="#F4513E"/>
+      <stop offset="1" stop-color="#FF744B"/>
+    </linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="10" stdDeviation="10" flood-color="#000" flood-opacity="0.28"/>
+    </filter>
+  </defs>
+  <path d="M354 105c52 30 87 87 87 152 0 99-80 179-179 179S83 356 83 257c0-83 57-154 134-174" fill="none" stroke="url(#arrow)" stroke-linecap="round" stroke-width="30" filter="url(#shadow)"/>
+  <path d="m357 105 55-20 2 59" fill="none" stroke="#FF6846" stroke-linecap="round" stroke-linejoin="round" stroke-width="30" filter="url(#shadow)"/>
+  <path d="M190 156h63c48 0 78 24 78 65 0 30-17 51-46 60l58 78h-57l-50-69h-12v69h-34zm34 29v76h25c29 0 46-13 46-39 0-25-17-37-46-37z" fill="#FBE9D0" filter="url(#shadow)"/>
+</svg>
