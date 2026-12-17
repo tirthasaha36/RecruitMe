@@ -44,6 +44,10 @@ def extract_json_from_llm(content: Any) -> Optional[Dict[str, Any]]:
     return None
 
 
+class ModelError(RuntimeError):
+    pass
+
+
 class FastResumeAnalysisAgent:
     def __init__(self, api_key: str, cutoff_score: int = 75, model_name: str = DEFAULT_MODEL):
         self.api_key = api_key
@@ -64,7 +68,9 @@ class FastResumeAnalysisAgent:
             model=self.model_name,
             api_key=self.api_key,
             temperature=temperature,
-            max_tokens=2048,
+            max_tokens=4096,
+            timeout=60,
+            max_retries=1,
             model_kwargs=model_kwargs,
         )
 
@@ -122,8 +128,7 @@ class FastResumeAnalysisAgent:
             
             return [line.strip('- *"\t') for line in content.split('\n') if line.strip()]
         except Exception as e:
-            print(f"Error extracting skills from JD: {e}")
-            return ["Python", "Problem Solving", "Communication", "Teamwork", "Technical Expertise"]
+            raise ModelError("Model request failed") from e
 
     def analyze_resume_fast(self, resume_text: str, skills: List[str], target_role: str = "") -> Dict[str, Any]:
         """
@@ -184,7 +189,7 @@ class FastResumeAnalysisAgent:
             response = llm.invoke(prompt)
             data = extract_json_from_llm(response.content)
             
-            if not data or "skill_analysis" not in data:
+            if not data or not data.get("skill_analysis"):
                 raise ValueError("Could not parse valid JSON from LLM output.")
 
             skill_analyses = data.get("skill_analysis", [])
@@ -279,21 +284,7 @@ class FastResumeAnalysisAgent:
             return result
 
         except Exception as e:
-            print(f"Error in fast batched skill analysis: {e}")
-            skill_scores = {s: 5 for s in skills}
-            return {
-                "overall_score": 50,
-                "cutoff_score": self.cutoff_score,
-                "selected": False,
-                "reasoning": f"Analysis evaluated based on keyword heuristic ({str(e)})",
-                "skill_scores": skill_scores,
-                "skill_reasoning": {s: "Evaluated" for s in skills},
-                "strengths": [],
-                "missing_skills": skills,
-                "detailed_weaknesses": [],
-                "extracted_skills": skills,
-                "target_role": target_role
-            }
+            raise ModelError("Resume analysis failed") from e
 
     def process_and_analyze(self, resume_filename: str, resume_bytes: bytes, 
                              role_name: Optional[str] = None, 
@@ -358,7 +349,7 @@ class FastResumeAnalysisAgent:
             response = llm.invoke(prompt)
             return response.content.strip()
         except Exception as e:
-            return f"Error answering question: {e}"
+            raise ModelError("Model request failed") from e
 
     def generate_interview_questions(self, question_types: List[str], difficulty: str, num_questions: int) -> Tuple[List[Dict[str, str]], str]:
         """Generate targeted interview questions based on candidate profile"""
@@ -442,8 +433,7 @@ class FastResumeAnalysisAgent:
             return questions[:num_questions], "\n".join(md_lines)
 
         except Exception as e:
-            print(f"Error generating interview questions: {e}")
-            return [], f"Error generating interview questions: {e}"
+            raise ModelError("Model request failed") from e
 
     def improve_resume(self, improvement_areas: List[str], target_role: str = "") -> Tuple[Dict[str, Any], str]:
         """Generate targeted suggestions with before/after comparison"""
@@ -510,8 +500,7 @@ class FastResumeAnalysisAgent:
             return improvements_dict, "\n".join(md_lines)
 
         except Exception as e:
-            print(f"Error generating improvements: {e}")
-            return {}, f"Error generating improvements: {e}"
+            raise ModelError("Model request failed") from e
 
     def get_improved_resume(self, target_role: str = "", highlight_skills: str = "") -> Tuple[str, str]:
         """Generate a complete, ATS-optimized rewritten resume"""
@@ -553,5 +542,4 @@ class FastResumeAnalysisAgent:
             return improved_text, md_doc
 
         except Exception as e:
-            print(f"Error rewriting resume: {e}")
-            return f"Error rewriting resume: {e}", ""
+            raise ModelError("Model request failed") from e
