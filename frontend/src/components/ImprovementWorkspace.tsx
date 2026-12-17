@@ -27,6 +27,7 @@ export const ImprovementWorkspace: React.FC<ImprovementWorkspaceProps> = ({
   ]);
   const [customRole, setCustomRole] = useState(targetRole || '');
   const [result, setResult] = useState<ImprovementResult | null>(null);
+  const [error,fail]=useState('');
   const [isLoading, setIsLoading] = useState(false);
 
   const availableAreas = [
@@ -51,12 +52,13 @@ export const ImprovementWorkspace: React.FC<ImprovementWorkspaceProps> = ({
 
   const handleGenerate = async () => {
     if (isLoading) return;
+    fail('');
     setIsLoading(true);
     try {
       const data = await api.getResumeImprovements(selectedAreas, customRole || targetRole, resumeFile);
       setResult(data);
     } catch (err: any) {
-      alert(`Error generating improvements: ${err?.response?.data?.detail || err.message}`);
+      fail(`Error generating improvements: ${err?.response?.data?.detail || err.message}`);
     } finally {
       setIsLoading(false);
     }
@@ -89,6 +91,7 @@ export const ImprovementWorkspace: React.FC<ImprovementWorkspaceProps> = ({
 
   return (
     <div className="space-y-8 animate-fadeIn max-w-5xl mx-auto">
+      {error&&<p role="alert">{error}</p>}
       {/* Control Banner */}
       <div className="stripe-card-dark p-6 sm:p-8 border border-[#90AEAD]/25 space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-[#90AEAD]/20">

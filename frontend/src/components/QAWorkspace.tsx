@@ -112,11 +112,11 @@ export const QAWorkspace: React.FC<QAWorkspaceProps> = ({ hasResume, resumeFile,
             Resume Q&A
           </h2>
           <p className="text-xs text-[#90AEAD] mt-1">
-            Query specific details, years of experience, or verify candidate qualifications instantly.
+            Ask about experience or projects and inspect the supporting excerpt.
           </p>
         </div>
         <span className="px-3 py-1 rounded-full text-xs font-semibold bg-[#90AEAD]/15 text-[#90AEAD] border border-[#90AEAD]/30">
-          ● Semantic Search Active
+          ● Resume excerpts
         </span>
       </div>
 

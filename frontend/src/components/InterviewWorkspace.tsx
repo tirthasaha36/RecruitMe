@@ -28,6 +28,7 @@ export const InterviewWorkspace: React.FC<InterviewWorkspaceProps> = ({ hasResum
   const [difficulty, setDifficulty] = useState<string>('Medium');
   const [numQuestions, setNumQuestions] = useState<number>(3);
   const [result, setResult] = useState<InterviewQuestionsResult | null>(null);
+  const [error,fail]=useState('');
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [copiedIndex, setCopiedIndex] = useState<number | null>(null);
 
@@ -45,12 +46,13 @@ export const InterviewWorkspace: React.FC<InterviewWorkspaceProps> = ({ hasResum
 
   const handleGenerate = async () => {
     if (isLoading) return;
+    fail('');
     setIsLoading(true);
     try {
       const data = await api.generateInterviewQuestions(selectedTypes, difficulty, numQuestions, resumeFile, role);
       setResult(data);
     } catch (err: any) {
-      alert(`Error generating questions: ${err?.response?.data?.detail || err.message}`);
+      fail(`Error generating questions: ${err?.response?.data?.detail || err.message}`);
     } finally {
       setIsLoading(false);
     }
@@ -89,6 +91,7 @@ export const InterviewWorkspace: React.FC<InterviewWorkspaceProps> = ({ hasResum
 
   return (
     <div className="space-y-8 animate-fadeIn max-w-5xl mx-auto">
+      {error&&<p role="alert">{error}</p>}
       {/* Control Card */}
       <div className="stripe-card-dark p-6 sm:p-8 border border-[#90AEAD]/25 space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-[#90AEAD]/20">
