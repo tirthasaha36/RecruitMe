@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.env
+secrets.toml
+.DS_Store
+*.log
+temp/
+.vscode/
+.idea/
+
