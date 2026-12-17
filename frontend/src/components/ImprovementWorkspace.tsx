@@ -98,11 +98,8 @@ export const ImprovementWorkspace: React.FC<ImprovementWorkspaceProps> = ({
           <div>
             <h2 className="text-2xl font-bold text-[#FBE9D0] flex items-center gap-2.5">
               <TrendingUp className="w-6 h-6 text-[#E64833]" />
-              Strategic Resume Suggestions & Diffs
+              Sections to review
             </h2>
-            <p className="text-xs text-[#90AEAD] mt-1">
-              Elevate passive task descriptions into quantified, high-impact achievements with Before & After comparisons.
-            </p>
           </div>
           <button
             onClick={handleGenerate}

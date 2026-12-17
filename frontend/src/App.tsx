@@ -3,7 +3,7 @@ import { Plan } from './components/Plan'
 import { Applications } from './components/Applications'
 import { Scanner } from './components/Scanner'
 import { useEffect, useState } from 'react'
-import { tabs } from './navigation'
+import { descriptions, tools } from './navigation'
 import { Navbar } from './components/Navbar'
 import { HeroSection } from './components/HeroSection'
 import { AnalysisWorkspace } from './components/AnalysisWorkspace'
@@ -118,6 +118,7 @@ export default function App() {
       </div>
     )
   }
+  const [, title, Icon] = tools.find(([id]) => id === tab)!
   const currentRole = scan?.result.target_role || role
   const props = { hasResume: !!scan, resumeFile: scan?.file, role: currentRole, targetRole: currentRole }
   return (
@@ -125,7 +126,13 @@ export default function App() {
       <Navbar active={tab} go={go} light={light} theme={theme} />
       <main className="desk">
         <header className="line top">
-          <b>{tabs.find((t) => t[0] === tab)?.[1]}</b>
+          <div className="tool-intro">
+            <h1>
+              <Icon size={24} aria-hidden="true" />
+              {title}
+            </h1>
+            <p>{descriptions[tab]}</p>
+          </div>
           {busy ? (
             <span role="status">Analyzing resume...</span>
           ) : scans.length > 0 ? (

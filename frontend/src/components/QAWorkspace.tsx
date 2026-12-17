@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { 
-  MessageSquare, 
   Send, 
   Bot, 
   User, 
@@ -104,22 +103,6 @@ export const QAWorkspace: React.FC<QAWorkspaceProps> = ({ hasResume, resumeFile,
 
   return (
     <div className="space-y-6 animate-fadeIn max-w-4xl mx-auto">
-      {/* Header */}
-      <div className="stripe-card-dark p-6 border border-[#90AEAD]/25 flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h2 className="text-2xl font-bold text-[#FBE9D0] flex items-center gap-2.5">
-            <MessageSquare className="w-6 h-6 text-[#E64833]" />
-            Resume Q&A
-          </h2>
-          <p className="text-xs text-[#90AEAD] mt-1">
-            Ask about experience or projects and inspect the supporting excerpt.
-          </p>
-        </div>
-        <span className="px-3 py-1 rounded-full text-xs font-semibold bg-[#90AEAD]/15 text-[#90AEAD] border border-[#90AEAD]/30">
-          ● Resume excerpts
-        </span>
-      </div>
-
       {/* Suggested Quick Prompt Chips */}
       <div className="space-y-2">
         <span className="text-xs font-bold text-[#90AEAD] uppercase tracking-wider flex items-center gap-1.5">

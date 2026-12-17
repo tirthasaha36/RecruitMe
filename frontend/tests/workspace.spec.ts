@@ -114,3 +114,25 @@ test('More opens direct links and closes on Escape and outside click', async ({ 
   await page.getByRole('button', { name: 'RecruitMe home' }).click()
   await expect(page.locator('h1')).toBeVisible()
 })
+
+test('each tool opens with a distinct introduction above its controls', async ({ page }) => {
+  await expect(page.locator('.studio .intro')).toBeVisible()
+  await expect(page.locator('input[type=file]')).toBeEnabled()
+  await page.locator('input[type=file]').setInputFiles(file)
+  await expect(page.getByLabel('Active resume')).toContainText(file.name)
+  const copy = new Set<string>()
+  const primary = ['Analysis', 'Resume Q&A', 'Interview', 'Suggestions', 'Rewriter']
+  const extra = ['Resume library', 'ATS scanner', 'Applications', 'Learning plan', 'Recruiter']
+  for (const name of [...primary, ...extra]) {
+    if (primary.includes(name)) await nav(page, name)
+    else await more(page, name)
+    const intro = page.locator('.tool-intro')
+    await expect(intro.getByRole('heading', { level: 1 })).toHaveText(name)
+    await expect(intro.locator('p')).toBeInViewport()
+    copy.add(await intro.locator('p').innerText())
+  }
+  expect(copy.size).toBe(primary.length + extra.length)
+  await page.setViewportSize({ width: 375, height: 812 })
+  await expect(page.locator('.tool-intro p')).toBeInViewport()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(375)
+})

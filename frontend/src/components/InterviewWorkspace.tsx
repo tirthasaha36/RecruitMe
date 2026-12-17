@@ -100,9 +100,6 @@ export const InterviewWorkspace: React.FC<InterviewWorkspaceProps> = ({ hasResum
               <Mic className="w-6 h-6 text-[#E64833]" />
               Interview setup
             </h2>
-            <p className="text-xs text-[#90AEAD] mt-1">
-              AI crafts targeted questions assessing candidate strengths, weaknesses, and role requirements.
-            </p>
           </div>
           <button
             onClick={handleGenerate}
