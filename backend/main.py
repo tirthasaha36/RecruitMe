@@ -13,6 +13,7 @@ from fastapi.responses import JSONResponse
 from dotenv import load_dotenv
 
 from backend.schemas import (
+    PracticeAnswer, PracticeFeedback,
     RolesResponse,
     AnalyzeResponse,
     QARequest,
@@ -214,7 +215,7 @@ async def analyze_resume(
             custom_jd_bytes=custom_jd_bytes
         )
         save_session(response, agent)
-        return result
+        return {**result, "resume_text": agent.resume_text}
     except RoleError as e:
         raise HTTPException(422, str(e)) from e
     except ValueError as e:
@@ -314,6 +315,12 @@ def get_improved_resume(request: ImprovedResumeRequest, x_resume_session: Option
         "target_role": request.target_role or agent.target_role,
         "markdown_content": md
     }
+
+
+@app.post("/api/practice", response_model=PracticeFeedback)
+def evaluate_answer(request: PracticeAnswer, x_resume_session: Optional[str] = Header(None)):
+    agent = load_session(x_resume_session)
+    return agent.evaluate_answer(request.question, request.answer)
 
 
 if __name__ == "__main__":

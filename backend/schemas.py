@@ -20,6 +20,7 @@ class WeaknessDetail(BaseModel):
 
 
 class AnalyzeResponse(BaseModel):
+    resume_text: str
     overall_score: int
     skill_evidence: Dict[str, str]
     reasoning: str
@@ -84,3 +85,17 @@ class ImprovedResumeResponse(BaseModel):
     improved_resume: str
     target_role: str
     markdown_content: str
+
+
+class PracticeAnswer(BaseModel):
+    question: str = Field(min_length=1, max_length=3000)
+    answer: str = Field(min_length=1, max_length=5000)
+
+
+class PracticeFeedback(BaseModel):
+    relevance: int = Field(ge=0, le=5)
+    clarity: int = Field(ge=0, le=5)
+    evidence: int = Field(ge=0, le=5)
+    advice: str = Field(min_length=1)
+    example: str = Field(min_length=1)
+    followup: str = Field(min_length=1)

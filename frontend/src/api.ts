@@ -1,3 +1,4 @@
+import type { Feedback } from './library'
 import axios from 'axios';
 import type { 
   AnalysisResult, 
@@ -66,6 +67,11 @@ export const api = {
     if (role) formData.append('role', role);
     const res = await axios.post(`${API_BASE}/session/restore`, formData);
     sessions.set(file, res.headers['x-resume-session']);
+  },
+
+  async practice(file:File,role:string,question:string,answer:string):Promise<Feedback>{
+    const request=()=>axios.post(API_BASE+'/practice',{question,answer},sessionConfig(file))
+    return (await withResumeRestore(request,file,role)).data
   },
 
   async askQuestion(question: string, resumeFile?: File | null, role?: string): Promise<string> {

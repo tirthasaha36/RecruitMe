@@ -1,3 +1,4 @@
+import {Scanner} from './components/Scanner'
 import {useEffect,useState} from 'react'
 import {Navbar,tabs} from './components/Navbar'
 import {HeroSection} from './components/HeroSection'
@@ -64,10 +65,12 @@ export default function App(){
           isLoading={busy} selectedRole={role} customRole={custom} onRoleChange={r=>{setRole(r);setCustom('')}} onCustomRoleChange={setCustom} rolesList={roles}/>}
         {tab==='analysis'&&<AnalysisWorkspace analysisResult={scan?.result} completed={scan?.completed??demo}
           onCompletedChange={completed=>scan?save({...scan,completed}):setDemo(completed)} onNavigateToTab={go}/>}
-        {tab==='qa'&&<QAWorkspace {...props}/>}
-        {tab==='interview'&&<InterviewWorkspace {...props}/>}
-        {tab==='improvement'&&<ImprovementWorkspace {...props}/>}
-        {tab==='rewriter'&&<ResumeRewriterWorkspace {...props}/>}
+        {!scan&&['qa','improvement','interview','ats','rewriter','plan'].includes(tab)&&<section className="panel"><h2>Start with a resume</h2><button className="primary" onClick={()=>go('scan')}>Scan a resume</button></section>}
+        {tab==='qa'&&scan&&<QAWorkspace {...props}/>}
+        {tab==='interview'&&scan&&<InterviewWorkspace {...props}/>}
+        {tab==='improvement'&&scan&&<ImprovementWorkspace {...props}/>}
+        {tab==='rewriter'&&scan&&<ResumeRewriterWorkspace scan={scan} save={save}/>}
+        {tab==='ats'&&scan&&<Scanner scan={scan} scans={scans}/>}
       </div>}
       <footer><a href="https://github.com/tirthasaha36/RecruitMe">RecruitMe</a> &middot; <a href="https://github.com/Chitran21Chakraborty/RecruitMe">Original project</a></footer>
     </main>

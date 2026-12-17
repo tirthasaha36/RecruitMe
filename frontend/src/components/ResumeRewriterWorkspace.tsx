@@ -1,147 +1,62 @@
-import React, { useState } from 'react';
-import { 
-  FileEdit, 
-  Sparkles, 
-  Download, 
-  Copy, 
-  Check, 
-  AlertCircle
-} from 'lucide-react';
-import { api } from '../api';
-import type { ImprovedResumeResult } from '../types';
+import {useState} from 'react'
+import {diffLines} from 'diff'
+import {api} from '../api'
+import type {Scan} from '../library'
+import {Exports,Preview,type Template} from './Documents'
 
-interface ResumeRewriterWorkspaceProps {
-  hasResume: boolean;
-  targetRole: string;
-  resumeFile: File | null;
-}
-
-export const ResumeRewriterWorkspace: React.FC<ResumeRewriterWorkspaceProps> = ({
-  hasResume,
-  targetRole,
-  resumeFile
-}) => {
-  const [result, setResult] = useState<ImprovedResumeResult | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
-  const [copied, setCopied] = useState(false);
-
-  const handleGenerate = async () => {
-    if (isLoading) return;
-    setIsLoading(true);
-    try {
-      const data = await api.getImprovedResume(targetRole, '', resumeFile);
-      setResult(data);
-    } catch (err: any) {
-      alert(`Error rewriting resume: ${err?.response?.data?.detail || err.message}`);
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const handleCopy = () => {
-    if (!result) return;
-    navigator.clipboard.writeText(result.improved_resume);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-  };
-
-  const handleDownload = (format: 'md' | 'txt') => {
-    if (!result) return;
-    const content = result.improved_resume;
-    const mime = format === 'md' ? 'text/markdown' : 'text/plain';
-    const blob = new Blob([content], { type: mime });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `improved_resume_${(targetRole || 'optimized').replace(/\s+/g, '_').toLowerCase()}.${format}`;
-    a.click();
-    URL.revokeObjectURL(url);
-  };
-
-  if (!hasResume) {
-    return (
-      <div className="text-center py-20 px-4 bg-[#162b33]/60 rounded-3xl border border-[#90AEAD]/20 backdrop-blur-xl">
-        <div className="w-16 h-16 rounded-2xl bg-[#E64833]/15 text-[#E64833] flex items-center justify-center mx-auto mb-4">
-          <AlertCircle className="w-8 h-8" />
-        </div>
-        <h3 className="text-xl font-bold text-[#FBE9D0] mb-2">Resume Not Loaded</h3>
-        <p className="text-[#90AEAD] max-w-md mx-auto text-sm">
-          Please upload and analyze a resume first to generate an ATS-optimized rewritten version.
-        </p>
-      </div>
-    );
+function changes(before:string,after:string){
+  const pieces=diffLines(before,after)
+  const blocks:{before:string;after:string}[]=[]
+  for(let i=0;i<pieces.length;i++){
+    const piece=pieces[i]
+    if(piece.removed&&pieces[i+1]?.added)blocks.push({before:piece.value,after:pieces[++i].value})
+    else blocks.push({before:piece.added?'':piece.value,after:piece.removed?'':piece.value})
   }
-
-  return (
-    <div className="space-y-8 animate-fadeIn max-w-5xl mx-auto">
-      {/* Control Banner */}
-      <div className="stripe-card-dark p-6 sm:p-8 border border-[#90AEAD]/25 space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-[#90AEAD]/20">
-          <div>
-            <h2 className="text-2xl font-bold text-[#FBE9D0] flex items-center gap-2.5">
-              <FileEdit className="w-6 h-6 text-[#E64833]" />
-              ATS Executive Resume Rewriter
-            </h2>
-            <p className="text-xs text-[#90AEAD] mt-1">
-              Transforms resume structure, injects target keywords, and optimizes achievement metrics for ATS scanners.
-            </p>
-          </div>
-          <button
-            onClick={handleGenerate}
-            disabled={isLoading}
-            className="inline-flex items-center space-x-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#E64833] via-[#874F41] to-[#244855] hover:from-[#f06c5b] hover:to-[#356171] text-[#FBE9D0] text-xs font-bold shadow-lg shadow-[#E64833]/25 transition-all hover:scale-105 active:scale-95 disabled:opacity-50"
-          >
-            <Sparkles className="w-4 h-4" />
-            <span>{isLoading ? 'Rewriting Resume...' : 'Rewrite & Optimize Resume'}</span>
-          </button>
-        </div>
-
+  return blocks
+}
+export function ResumeRewriterWorkspace({scan,save}:{scan:Scan;save:(s:Scan)=>void}){
+  const original=scan.result.resume_text||''
+  const [text,edit]=useState(scan.draft??original)
+  const [blocks,review]=useState<ReturnType<typeof changes>>([])
+  const [choices,choose]=useState<Record<number,boolean>>({})
+  const [style,template]=useState<Template>('Modern')
+  const [busy,setBusy]=useState(false)
+  const [message,notify]=useState('')
+  async function generate(){
+    setBusy(true);notify('')
+    try{
+      const data=await api.getImprovedResume(scan.result.target_role,'',scan.file)
+      const next=changes(text,data.improved_resume)
+      if(next.every(x=>x.before===x.after))notify('No changes proposed.')
+      else {review(next);choose({})}
+    }catch{notify('Could not produce a supported rewrite. Try again or edit manually.')}
+    finally{setBusy(false)}
+  }
+  if(!original)return <section className="panel">Rescan the original file to enable editing.</section>
+  return <>
+    <section className="panel">
+      <div className="line"><h2>Review and edit</h2><button className="primary" disabled={busy||!!blocks.length} onClick={generate}>{busy?'Preparing edits...':'Suggest rewrite'}</button></div>
+      <small>AI proposals use the original file. Check all facts before accepting changes. Save your draft before leaving.</small>
+      {message&&<p role="status">{message}</p>}
+      {blocks.length>0&&<>
+        {blocks.map((block,i)=>block.before===block.after?null:<div key={i} className="stack">
+          <div className="split"><del className="change">{block.before||'New text'}</del><ins className="change">{block.after||'Remove text'}</ins></div>
+          <div className="actions">{[true,false].map(ok=><button key={String(ok)} className={choices[i]===ok?'primary':'btn'} aria-pressed={choices[i]===ok} onClick={()=>choose({...choices,[i]:ok})}>{ok?'Accept':'Reject'}</button>)}</div>
+        </div>)}
+        <div className="actions"><button className="primary" onClick={()=>{edit(blocks.map((b,i)=>choices[i]?b.after:b.before).join(''));review([])}}>Apply accepted edits</button>
+        <button className="btn" onClick={()=>review([])}>Cancel review</button></div>
+      </>}
+      <div className="split">
+        <label>Original<textarea className="field" rows={16} readOnly value={original}/></label>
+        <label>Draft<textarea className="field" disabled={busy||!!blocks.length} rows={16} value={text} onChange={e=>{edit(e.target.value);notify('')}}/></label>
       </div>
-
-      {/* Generated Resume Output */}
-      {result && (
-        <div className="stripe-card-dark p-6 sm:p-8 border border-[#90AEAD]/25 space-y-6">
-          <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-[#90AEAD]/20">
-            <div className="flex items-center space-x-2">
-              <span className="w-3 h-3 rounded-full bg-[#90AEAD]" />
-              <h3 className="text-lg font-bold text-[#FBE9D0]">
-                ATS-Enhanced Resume ({result.target_role || 'Target Profile'})
-              </h3>
-            </div>
-
-            <div className="flex items-center space-x-2">
-              <button
-                onClick={handleCopy}
-                className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-[#244855] hover:bg-[#356171] text-[#FBE9D0] text-xs font-semibold border border-[#90AEAD]/30 transition-colors"
-              >
-                {copied ? <Check className="w-3.5 h-3.5 text-[#90AEAD]" /> : <Copy className="w-3.5 h-3.5" />}
-                <span>{copied ? 'Copied!' : 'Copy Markdown'}</span>
-              </button>
-
-              <button
-                onClick={() => handleDownload('txt')}
-                className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-[#244855] hover:bg-[#356171] text-[#FBE9D0] text-xs font-semibold border border-[#90AEAD]/30 transition-colors"
-              >
-                <Download className="w-3.5 h-3.5" />
-                <span>Download .txt</span>
-              </button>
-
-              <button
-                onClick={() => handleDownload('md')}
-                className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-[#E64833]/20 hover:bg-[#E64833]/30 text-[#E64833] text-xs font-semibold border border-[#E64833]/30 transition-colors"
-              >
-                <Download className="w-3.5 h-3.5" />
-                <span>Download .md</span>
-              </button>
-            </div>
-          </div>
-
-          {/* Formatted Preview Box */}
-          <div className="p-6 rounded-2xl bg-[#14242c] border border-[#90AEAD]/20 font-mono text-xs text-[#FBE9D0] leading-relaxed overflow-x-auto whitespace-pre-wrap max-h-[600px] select-text">
-            {result.improved_resume}
-          </div>
-        </div>
-      )}
-    </div>
-  );
-};
+      <div className="actions">
+        <button className="primary" disabled={!text.trim()} onClick={()=>{save({...scan,draft:text});notify('Draft saved with this scan.')}}>Save draft</button>
+        <button className="btn" disabled={!!blocks.length||busy} onClick={()=>edit(original)}>Restore original</button>
+        <select aria-label="Template" className="field" value={style} onChange={e=>template(e.target.value as Template)}>{['Modern','Classic','Minimal'].map(s=><option key={s}>{s}</option>)}</select>
+      </div>
+      <Exports text={text} name="Resume" style={style}/>
+    </section>
+    <Preview text={text} style={style}/>
+  </>
+}

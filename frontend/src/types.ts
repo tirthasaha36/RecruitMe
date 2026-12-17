@@ -7,6 +7,7 @@ export interface WeaknessDetail {
 }
 
 export interface AnalysisResult {
+  resume_text?: string
   overall_score: number;
   skill_evidence: Record<string, string>;
   reasoning: string;
@@ -51,4 +52,4 @@ export interface ImprovedResumeResult {
   markdown_content: string;
 }
 
-export type ActiveTab = 'home' | 'scan' | 'analysis' | 'qa' | 'interview' | 'improvement' | 'rewriter';
+export type ActiveTab = 'ats' | 'home' | 'scan' | 'analysis' | 'qa' | 'interview' | 'improvement' | 'rewriter';
