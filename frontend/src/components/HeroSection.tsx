@@ -4,6 +4,7 @@ import type { AnalysisResult } from '../types';
 
 interface HeroSectionProps {
   onFileSelected: (file: File) => void;
+  showReport: () => void;
   error: string;
   analysisResult: AnalysisResult | null;
   isLoading: boolean;
@@ -17,7 +18,7 @@ interface HeroSectionProps {
 
 export function HeroSection({
   onFileSelected, isLoading, selectedRole, customRole, onRoleChange,
-  onCustomRoleChange, rolesList, analysisResult, error
+  onCustomRoleChange, rolesList, analysisResult, error, showReport
 }: HeroSectionProps) {
   const picker = useRef<HTMLInputElement>(null);
   const [invalid, setInvalid] = useState('');
@@ -47,6 +48,9 @@ export function HeroSection({
         <p className="kicker"><ScanLine size={18} /> Resume intelligence</p>
         <h1>See how your<br/>resume <em>fits.</em></h1>
         <p className="intro">Compare your skills with a target role, spot gaps and prepare for your next interview.</p>
+        <button onClick={showReport} className="mt-6 inline-flex gap-2 items-center rounded-full bg-[#ff946f] hover:bg-[#ffab8f] px-5 py-3 text-[#11242b] font-bold text-sm">
+          {analysisResult ? 'View your report' : 'Explore sample report'} <ArrowUpRight size={18}/>
+        </button>
       </div>
       <fieldset disabled={isLoading} className="scanner">
         <h2>{analysisResult ? 'Run another scan' : 'Analyze your resume'}<ArrowUpRight /></h2>

@@ -110,6 +110,7 @@ export function App() {
       {/* Hero Section */}
       <HeroSection
         onFileSelected={handleAnalyzeResume}
+        showReport={() => handleTabChange('analysis')}
         error={error}
         analysisResult={analysisResult}
         isLoading={isLoading}

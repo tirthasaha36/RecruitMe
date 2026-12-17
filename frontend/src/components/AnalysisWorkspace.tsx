@@ -7,37 +7,26 @@ import {
   ChevronDown, 
   ChevronUp, 
   Download, 
-  FileText, 
+ 
   Sparkles,
   Layers
 } from 'lucide-react';
 import { ScoreGauge } from './ScoreGauge';
-import type { AnalysisResult } from '../types';
+import { sample } from '../sample';
+import type { AnalysisResult, ActiveTab } from '../types';
 
 interface AnalysisWorkspaceProps {
   analysisResult: AnalysisResult | null;
-  onNavigateToTab: (tab: any) => void;
+  onNavigateToTab: (tab: ActiveTab) => void;
 }
 
 export const AnalysisWorkspace: React.FC<AnalysisWorkspaceProps> = ({
-  analysisResult,
+  analysisResult: result,
   onNavigateToTab
 }) => {
   const [expandedWeaknesses, setExpandedWeaknesses] = useState<Record<string, boolean>>({});
 
-  if (!analysisResult) {
-    return (
-      <div className="text-center py-20 px-4 bg-[#162b33]/60 rounded-3xl border border-[#90AEAD]/20 backdrop-blur-xl">
-        <div className="w-16 h-16 rounded-2xl bg-[#E64833]/15 text-[#E64833] flex items-center justify-center mx-auto mb-4">
-          <FileText className="w-8 h-8" />
-        </div>
-        <h3 className="text-xl font-bold text-[#FBE9D0] mb-2">No Resume Analyzed Yet</h3>
-        <p className="text-[#90AEAD] max-w-md mx-auto text-sm mb-6">
-          Upload a candidate resume PDF in the hero section above to view the full benchmark breakdown and evaluation report.
-        </p>
-      </div>
-    );
-  }
+  const analysisResult = result ?? sample;
 
   const toggleWeakness = (skill: string) => {
     setExpandedWeaknesses(prev => ({
@@ -54,7 +43,7 @@ export const AnalysisWorkspace: React.FC<AnalysisWorkspaceProps> = ({
       (w.example ? `\nExample Bullet Addition:\n${w.example}\n` : '')
     ).join('\n---\n');
 
-    const content = `# Candidate Technical Evaluation Report
+    const content = `# ${result ? "" : "Sample "}Candidate Technical Evaluation Report
 
 **Target Role:** ${analysisResult.target_role || 'General'}
 **Overall Score:** ${analysisResult.overall_score}/100
@@ -88,6 +77,12 @@ ${weaknessesText}
 
   return (
     <div className="space-y-8 animate-fadeIn">
+      {!result && (
+        <div className="flex flex-wrap items-center gap-3">
+          <h2 className="text-2xl font-bold">Sample report</h2>
+          <span className="text-[#bed1d0] text-sm">Fictional profile &middot; Upload a resume for your own report.</span>
+        </div>
+      )}
       {/* Top Banner Card: Score & Shortlist status */}
       <div className="stripe-card-dark p-6 sm:p-8 border border-[#90AEAD]/25">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
@@ -144,7 +139,7 @@ ${weaknessesText}
               {analysisResult.reasoning}
             </div>
 
-            {/* Quick action buttons */}
+            {result && (
             <div className="flex flex-wrap gap-3 pt-2">
               <button
                 onClick={() => onNavigateToTab('interview')}
@@ -161,7 +156,7 @@ ${weaknessesText}
                 <Layers className="w-3.5 h-3.5 text-[#90AEAD]" />
                 <span>View Improvement Suggestions →</span>
               </button>
-            </div>
+            </div>)}
 
           </div>
 
