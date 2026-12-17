@@ -50,7 +50,7 @@ export const QAWorkspace: React.FC<QAWorkspaceProps> = ({ hasResume, resumeFile,
     if (!textToSend.trim() || isLoading) return;
 
     const userMessage: Message = {
-      id: Date.now().toString(),
+      id: crypto.randomUUID(),
       sender: 'user',
       text: textToSend,
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
@@ -63,7 +63,7 @@ export const QAWorkspace: React.FC<QAWorkspaceProps> = ({ hasResume, resumeFile,
     try {
       const answer = await api.askQuestion(textToSend, undefined, resumeFile, role);
       const botMessage: Message = {
-        id: (Date.now() + 1).toString(),
+        id: crypto.randomUUID(),
         sender: 'bot',
         text: answer,
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
@@ -71,7 +71,7 @@ export const QAWorkspace: React.FC<QAWorkspaceProps> = ({ hasResume, resumeFile,
       setMessages(prev => [...prev, botMessage]);
     } catch (err: any) {
       const errorMessage: Message = {
-        id: (Date.now() + 1).toString(),
+        id: crypto.randomUUID(),
         sender: 'bot',
         text: `Error retrieving answer: ${err?.response?.data?.detail || err.message}`,
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })

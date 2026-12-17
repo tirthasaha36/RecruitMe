@@ -1,11 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import confetti from 'canvas-confetti';
-import { useUser } from '@clerk/clerk-react';
-import { 
-  Sparkles,
-  GitFork,
-  Mail
-} from 'lucide-react';
+
 import { Navbar } from './components/Navbar';
 import { HeroSection } from './components/HeroSection';
 import { AnalysisWorkspace } from './components/AnalysisWorkspace';
@@ -22,7 +17,7 @@ const normalizeRoleInput = (value: string): string => {
 
   const compact = trimmed.replace(/\s+/g, ' ');
   const roleMatch = compact.match(
-    /(?:Target\s*[:\-]?\s*)?(?:Project\s+Role|Role|Job\s+Role|Position)\s*[:\-]?\s*([^\n]+?)(?=\s*(?:Project\s+Role\s+Description|Role\s+Description|Description\s*:|Summary\s*:|Roles\s*&\s*Responsibilities|Must\s+have\s+skills|Good\s+to\s+have\s+skills|Minimum\s+\d+\s+year|Educational\s+Qualification|Additional\s+Information))/i
+    /(?:Target\s*[:-]?\s*)?(?:Project\s+Role|Role|Job\s+Role|Position)\s*[:-]?\s*([^\n]+?)(?=\s*(?:Project\s+Role\s+Description|Role\s+Description|Description\s*:|Summary\s*:|Roles\s*&\s*Responsibilities|Must\s+have\s+skills|Good\s+to\s+have\s+skills|Minimum\s+\d+\s+year|Educational\s+Qualification|Additional\s+Information))/i
   );
 
   if (roleMatch && roleMatch[1]) {
@@ -38,7 +33,7 @@ const normalizeRoleInput = (value: string): string => {
 };
 
 export function App() {
-  useUser();
+
   const [roles, setRoles] = useState<Record<string, string[]>>({});
   const [selectedRole, setSelectedRole] = useState<string>('AI/ML Engineer');
   const [customRole, setCustomRole] = useState<string>('');
@@ -60,10 +55,6 @@ export function App() {
       try {
         const data = await api.getRoles();
         setRoles(data);
-        const roleKeys = Object.keys(data);
-        if (roleKeys.length > 0 && !selectedRole) {
-          setSelectedRole(roleKeys[0]);
-        }
       } catch (e) {
         console.error('Could not fetch roles from backend:', e);
       }
@@ -71,11 +62,10 @@ export function App() {
     loadRoles();
   }, []);
 
-  const handleUploadAttempt = () => {
-    return true;
-  };
+  const [error, setError] = useState('');
 
   const handleAnalyzeResume = async (file: File) => {
+    setError('');
     setIsLoading(true);
 
     try {
@@ -100,7 +90,7 @@ export function App() {
     } catch (err: any) {
       console.error('Error analyzing resume:', err);
       const msg = err?.response?.data?.detail || err?.message || 'Error evaluating resume';
-      alert(`Analysis Failed: ${msg}`);
+      setError(typeof msg === 'string' ? msg : 'Check your PDF and try again.');
     } finally {
       setIsLoading(false);
     }
@@ -120,7 +110,7 @@ export function App() {
       {/* Hero Section */}
       <HeroSection
         onFileSelected={handleAnalyzeResume}
-        onUploadAttempt={handleUploadAttempt}
+        error={error}
         analysisResult={analysisResult}
         isLoading={isLoading}
         selectedRole={selectedRole}
@@ -143,7 +133,7 @@ export function App() {
       />
 
       {/* Main Interactive Workspaces Container */}
-      <main ref={workspaceRef} className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-10">
+      <main ref={workspaceRef} className="scroll-mt-32 flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-10">
         {/* Tab Workspace Content */}
         <div className="transition-all duration-300">
           {activeTab === 'analysis' && (
@@ -154,11 +144,11 @@ export function App() {
           )}
 
           {activeTab === 'qa' && (
-            <QAWorkspace hasResume={!!analysisResult} resumeFile={resumeFile} role={effectiveTargetRole} />
+            <QAWorkspace hasResume={!!analysisResult} resumeFile={resumeFile} role={analysisResult?.target_role || effectiveTargetRole} />
           )}
 
           {activeTab === 'interview' && (
-            <InterviewWorkspace hasResume={!!analysisResult} resumeFile={resumeFile} role={effectiveTargetRole} />
+            <InterviewWorkspace hasResume={!!analysisResult} resumeFile={resumeFile} role={analysisResult?.target_role || effectiveTargetRole} />
           )}
 
           {activeTab === 'improvement' && (
@@ -180,42 +170,9 @@ export function App() {
 
       </main>
 
-      {/* Clean Enterprise SaaS Footer */}
-      <footer className="border-t border-[#90AEAD]/15 bg-[#101c22]/90 backdrop-blur-md py-8 mt-16">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div className="flex items-center space-x-2.5">
-            <div className="w-6 h-6 rounded-lg bg-gradient-to-tr from-[#E64833] to-[#874F41] flex items-center justify-center text-[#FBE9D0] text-xs font-bold">
-              <Sparkles className="w-3.5 h-3.5" />
-            </div>
-            <span className="text-xs font-bold text-[#FBE9D0]">
-              RecruitMe • Enterprise Edition
-            </span>
-          </div>
-
-          <div className="flex items-center gap-4 text-xs text-[#90AEAD]">
-            <a
-              href="https://github.com/Chitran21Chakraborty"
-              target="_blank"
-              rel="noreferrer"
-              aria-label="Visit Chitran Chakraborty's GitHub profile"
-              className="inline-flex items-center gap-1.5 transition-colors hover:text-[#FBE9D0]"
-            >
-              <GitFork className="h-4 w-4" />
-              GitHub
-            </a>
-            <a
-              href="mailto:chitran21c@gmail.com"
-              aria-label="Email Chitran Chakraborty"
-              className="inline-flex items-center gap-1.5 transition-colors hover:text-[#FBE9D0]"
-            >
-              <Mail className="h-4 w-4" />
-              chitran21c@gmail.com
-            </a>
-          </div>
-        </div>
+      <footer className="border-t border-white/10 py-8 text-center text-sm text-[#90AEAD]">
+        RecruitMe &middot; <a href="https://github.com/tirthasaha36/RecruitMe">GitHub</a> &middot; <a href="https://github.com/Chitran21Chakraborty/RecruitMe">Original project</a>
       </footer>
-
-
     </div>
   );
 }
