@@ -39,10 +39,24 @@ export default function App() {
   const [busy, loading] = useState(false)
   const [error, fail] = useState('')
   useEffect(() => {
-    api
-      .getRoles()
-      .then((data) => setRoles(Object.keys(data)))
-      .catch(() => fail('API unavailable. Start the local server and refresh.'))
+    let cancelled = false
+    let retry: number | undefined
+    async function loadRoles(attempt = 0) {
+      try {
+        const data = await api.getRoles()
+        if (!cancelled) setRoles(Object.keys(data))
+      } catch {
+        // Keep the built-in roles available while the service starts.
+        if (!cancelled && attempt < 2) {
+          retry = window.setTimeout(() => loadRoles(attempt + 1), 3000 * (attempt + 1))
+        }
+      }
+    }
+    void loadRoles()
+    return () => {
+      cancelled = true
+      window.clearTimeout(retry)
+    }
   }, [])
   function go(t: ActiveTab) {
     setTab(t)
@@ -73,7 +87,12 @@ export default function App() {
       open(s)
     } catch (e: any) {
       const msg = e.response?.data?.detail
-      fail(typeof msg === 'string' ? msg : 'Scan failed. Check your connection and document.')
+      if (typeof msg === 'string') fail(msg)
+      else if (!e.response) {
+        fail('No response from the analysis server. Wait a minute, then choose your file again.')
+      } else {
+        fail(`Analysis failed (HTTP ${e.response.status}). Please try again shortly.`)
+      }
       go('scan')
     } finally {
       loading(false)
