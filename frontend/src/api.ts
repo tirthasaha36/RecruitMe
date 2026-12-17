@@ -47,10 +47,12 @@ export const api = {
     resumeFile: File,
     role?: string,
     customJdFile?: File,
+    rubric?: string[],
   ): Promise<AnalysisResult> {
     const formData = new FormData();
     formData.append('resume_file', resumeFile);
     if (role) formData.append('role', role);
+    rubric?.forEach(skill=>formData.append('criteria',skill));
     if (customJdFile) formData.append('custom_jd_file', customJdFile);
 
     const res = await axios.post(`${API_BASE}/analyze`, formData);

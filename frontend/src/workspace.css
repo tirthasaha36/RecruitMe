@@ -79,3 +79,9 @@ summary{cursor:pointer}
 .board section>.line{border-top:3px solid var(--mint);padding:10px 0}
 .board section:first-child>.line{border-color:var(--sub)}
 .board section:last-child>.line{border-color:var(--accent)}
+
+.comparisons{display:flex;gap:16px;overflow:auto;align-items:start}
+.comparisons>.panel{min-width:min(330px,92%);flex:1}
+.comparisons .stack{border-top:1px solid var(--line);padding-top:12px}
+.rail nav button{padding-block:9px}
+@media(max-width:950px){.rail nav{display:flex}.rail{min-width:0}}

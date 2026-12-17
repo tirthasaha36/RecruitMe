@@ -42,3 +42,21 @@ class SessionTests(unittest.TestCase):
         self.assertEqual(response.status_code, 502)
         self.assertNotIn("private details", response.text)
         self.assertNotIn("overall_score", response.json())
+
+    def test_invalid_rubric(self):
+        response = self.client.post("/api/analyze", data={"criteria":["API","api"]},
+                                    files={"resume_file": ("cv.txt", "Example")})
+        self.assertEqual(response.status_code, 422)
+
+    def test_request_budget(self):
+        with patch.object(main, "POST_LIMIT", 0):
+            self.assertEqual(self.ask("invalid").status_code, 429)
+            self.assertEqual(self.client.get("/api/health").status_code, 200)
+
+    @patch.object(main.FastResumeAnalysisAgent, "_get_llm")
+    def test_practice_validates_feedback(self, llm):
+        token = self.restore("Example")
+        llm.return_value.invoke.return_value.content = '{"clarity": 10}'
+        response = self.client.post("/api/practice", headers={"X-Resume-Session":token},
+                                    json={"question":"Example?", "answer":"Test"})
+        self.assertEqual(response.status_code, 502)

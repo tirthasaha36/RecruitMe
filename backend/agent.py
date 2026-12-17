@@ -169,10 +169,13 @@ class FastResumeAnalysisAgent:
                 try:
                     result = evaluate(resume_text, skills, payload, target_role)
                     break
-                except ValueError:
+                except ValueError as error:
                     if attempt:
                         raise
-                    prompt += " Recheck every exact skill name and copy citations verbatim."
+                    reason = "Check every requested skill name and field."
+                    if str(error) == "Untraceable evidence":
+                        reason = "A quote was missing from the resume. Use shorter exact excerpts, preserving case and punctuation."
+                    prompt += " Previous response failed validation. " + reason
             self.analysis_result = result
             self.resume_weaknesses = result["detailed_weaknesses"]
             self.resume_strengths = result["strengths"]

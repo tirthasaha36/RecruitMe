@@ -1,8 +1,10 @@
+import {Review} from './components/Review'
 import {Plan} from './components/Plan'
 import {Applications} from './components/Applications'
 import {Scanner} from './components/Scanner'
 import {useEffect,useState} from 'react'
-import {Navbar,tabs} from './components/Navbar'
+import {tabs} from './navigation'
+import {Navbar} from './components/Navbar'
 import {HeroSection} from './components/HeroSection'
 import {AnalysisWorkspace} from './components/AnalysisWorkspace'
 import {QAWorkspace} from './components/QAWorkspace'
@@ -61,7 +63,7 @@ export default function App(){
           </select>:<small>Local workspace</small>}
       </header>
       {warning&&<p role="alert">{warning}</p>}
-      {!ready?<div className="panel animate-pulse">Opening library...</div>:<div className="stack" key={scan?.id}>
+      {!ready?<div className="panel animate-pulse">Opening library...</div>:<div className="stack" key={tab==='review'?'review':scan?.id}>
         {tab==='home'&&<Home scans={scans} go={go} open={open} remove={remove}/>}
         {tab==='scan'&&<HeroSection onFileSelected={analyze} showReport={()=>go('analysis')} error={error} analysisResult={scan?.result}
           isLoading={busy} selectedRole={role} customRole={custom} onRoleChange={r=>{setRole(r);setCustom('')}} onCustomRoleChange={setCustom} rolesList={roles}/>}
@@ -75,6 +77,7 @@ export default function App(){
         {tab==='ats'&&scan&&<Scanner scan={scan} scans={scans}/>}
         {tab==='jobs'&&<Applications scans={scans} open={open}/>}
         {tab==='plan'&&scan&&<Plan scan={scan} save={save} go={go}/>}
+        {tab==='review'&&<Review scans={scans} save={save} open={open} roles={roles}/>}
       </div>}
       <footer><a href="https://github.com/tirthasaha36/RecruitMe">RecruitMe</a> &middot; <a href="https://github.com/Chitran21Chakraborty/RecruitMe">Original project</a></footer>
     </main>

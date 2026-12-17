@@ -3,7 +3,8 @@ import os
 import secrets
 from threading import Lock
 from time import monotonic
-from fastapi import Header, Response
+from fastapi import Header, Response, Request
+from collections import deque
 from starlette.concurrency import run_in_threadpool
 import re
 from typing import Optional, List
@@ -101,6 +102,30 @@ _sessions: dict[str, tuple[float, FastResumeAnalysisAgent]] = {}
 _lock = Lock()
 
 
+# A process-wide budget bounds anonymous usage even behind a proxy.
+_requests = deque()
+POST_LIMIT = int(os.getenv("RECRUITME_POSTS_PER_MINUTE", "40"))
+
+
+@app.middleware("http")
+async def limit_usage(request: Request, call_next):
+    if request.method == "POST":
+        if int(request.headers.get("content-length") or 0) > 22 * 1024 * 1024:
+            return JSONResponse({"detail": "Request too large."}, status_code=413)
+        with _lock:
+            now = monotonic()
+            while _requests and _requests[0] <= now - 60:
+                _requests.popleft()
+            if len(_requests) >= POST_LIMIT:
+                return JSONResponse({"detail": "Request limit reached. Try again in one minute."},
+                                    status_code=429, headers={"Retry-After": "60"})
+            _requests.append(now)
+    response = await call_next(request)
+    if request.method == "POST":
+        response.headers["Cache-Control"] = "no-store"
+    return response
+
+
 def save_session(response: Response, agent: FastResumeAnalysisAgent):
     token = secrets.token_urlsafe(32)
     with _lock:
@@ -127,7 +152,9 @@ async def model_failure(request, exc):
     code = getattr(exc.__cause__, "status_code", None)
     if code == 429:
         return JSONResponse({"detail": "Groq rate limit reached. Try again later."}, status_code=429)
-    return JSONResponse({"detail": "Groq could not complete the request. Check the server key and model or retry."}, status_code=502)
+    if isinstance(exc.__cause__, (ValueError, TypeError, KeyError)):
+        return JSONResponse({"detail": "The AI response failed validation. Retry or simplify the input."}, status_code=502)
+    return JSONResponse({"detail": "Groq could not complete this request. Check API availability and retry."}, status_code=502)
 
 
 def sanitize_role_name(role: Optional[str]) -> Optional[str]:
@@ -181,6 +208,7 @@ async def analyze_resume(
     resume_file: UploadFile = File(...),
     role: Optional[str] = Form(None),
     custom_jd_file: Optional[UploadFile] = File(None),
+    criteria: Optional[List[str]] = Form(None),
 ):
     """
     Analyze uploaded resume against selected role or uploaded custom JD.
@@ -196,6 +224,12 @@ async def analyze_resume(
 
     role_skills = ROLE_REQUIREMENTS.get(normalized_role) if normalized_role else None
     
+    if criteria:
+        if custom_jd_file or len(criteria) > 16 or len({s.strip().casefold() for s in criteria}) != len(criteria) or any(
+            not s.strip() or len(s) > 100 for s in criteria
+        ):
+            raise HTTPException(422, "Provide up to 16 distinct criteria or a job posting.")
+        role_skills = [s.strip() for s in criteria]
     custom_jd_bytes = None
     custom_jd_name = None
     if custom_jd_file:
@@ -239,7 +273,7 @@ async def restore_resume_session(
         raise HTTPException(status_code=400, detail="Uploaded resume file is empty.")
 
     resume_text = agent.extract_text(resume_file.filename or "resume.pdf", resume_bytes)
-    if not resume_text:
+    if not resume_text or len(resume_text) > 24000:
         raise HTTPException(status_code=400, detail="Could not extract readable text from the uploaded resume.")
 
     agent.resume_text = resume_text
