@@ -53,7 +53,7 @@ export const ImprovementWorkspace: React.FC<ImprovementWorkspaceProps> = ({
     if (isLoading) return;
     setIsLoading(true);
     try {
-      const data = await api.getResumeImprovements(selectedAreas, customRole || targetRole, undefined, resumeFile);
+      const data = await api.getResumeImprovements(selectedAreas, customRole || targetRole, resumeFile);
       setResult(data);
     } catch (err: any) {
       alert(`Error generating improvements: ${err?.response?.data?.detail || err.message}`);

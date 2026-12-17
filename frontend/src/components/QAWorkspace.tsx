@@ -61,7 +61,7 @@ export const QAWorkspace: React.FC<QAWorkspaceProps> = ({ hasResume, resumeFile,
     setIsLoading(true);
 
     try {
-      const answer = await api.askQuestion(textToSend, undefined, resumeFile, role);
+      const answer = await api.askQuestion(textToSend, resumeFile, role);
       const botMessage: Message = {
         id: crypto.randomUUID(),
         sender: 'bot',

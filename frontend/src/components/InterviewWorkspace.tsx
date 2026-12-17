@@ -42,7 +42,7 @@ export const InterviewWorkspace: React.FC<InterviewWorkspaceProps> = ({ hasResum
     if (isLoading) return;
     setIsLoading(true);
     try {
-      const data = await api.generateInterviewQuestions(selectedTypes, difficulty, numQuestions, undefined, resumeFile, role);
+      const data = await api.generateInterviewQuestions(selectedTypes, difficulty, numQuestions, resumeFile, role);
       setResult(data);
     } catch (err: any) {
       alert(`Error generating questions: ${err?.response?.data?.detail || err.message}`);

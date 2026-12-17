@@ -11,6 +11,12 @@ const API_BASE = (
   '/api'
 ).replace(/\/$/, '');
 
+const sessions = new WeakMap<File, string>();
+
+function sessionConfig(file?: File | null) {
+  return { headers: { 'X-Resume-Session': file ? sessions.get(file) : undefined } };
+}
+
 async function withResumeRestore<T>(
   request: () => Promise<T>,
   resumeFile?: File | null,
@@ -38,16 +44,15 @@ export const api = {
     resumeFile: File,
     role?: string,
     customJdFile?: File,
-    apiKey?: string
   ): Promise<AnalysisResult> {
     const formData = new FormData();
     formData.append('resume_file', resumeFile);
     if (role) formData.append('role', role);
     if (customJdFile) formData.append('custom_jd_file', customJdFile);
-    if (apiKey) formData.append('api_key', apiKey);
 
     const res = await axios.post(`${API_BASE}/analyze`, formData);
 
+    sessions.set(resumeFile, res.headers['x-resume-session']);
     return res.data;
   },
 
@@ -55,13 +60,12 @@ export const api = {
     const formData = new FormData();
     formData.append('resume_file', file);
     if (role) formData.append('role', role);
-    await axios.post(`${API_BASE}/session/restore`, formData);
+    const res = await axios.post(`${API_BASE}/session/restore`, formData);
+    sessions.set(file, res.headers['x-resume-session']);
   },
 
-  async askQuestion(question: string, apiKey?: string, resumeFile?: File | null, role?: string): Promise<string> {
-    const request = () => axios.post(`${API_BASE}/qa`, { question }, {
-      params: apiKey ? { api_key: apiKey } : {}
-    });
+  async askQuestion(question: string, resumeFile?: File | null, role?: string): Promise<string> {
+    const request = () => axios.post(`${API_BASE}/qa`, { question }, sessionConfig(resumeFile));
     const res = await withResumeRestore(request, resumeFile, role);
     return res.data.answer;
   },
@@ -70,7 +74,6 @@ export const api = {
     questionTypes: string[],
     difficulty: string,
     numQuestions: number,
-    apiKey?: string,
     resumeFile?: File | null,
     role?: string,
   ): Promise<InterviewQuestionsResult> {
@@ -78,9 +81,7 @@ export const api = {
       question_types: questionTypes,
       difficulty,
       num_questions: numQuestions
-    }, {
-      params: apiKey ? { api_key: apiKey } : {}
-    });
+    }, sessionConfig(resumeFile));
     const res = await withResumeRestore(request, resumeFile, role);
     return res.data;
   },
@@ -88,15 +89,12 @@ export const api = {
   async getResumeImprovements(
     improvementAreas: string[],
     targetRole?: string,
-    apiKey?: string,
     resumeFile?: File | null,
   ): Promise<ImprovementResult> {
     const request = () => axios.post(`${API_BASE}/improve-resume`, {
       improvement_areas: improvementAreas,
       target_role: targetRole || ''
-    }, {
-      params: apiKey ? { api_key: apiKey } : {}
-    });
+    }, sessionConfig(resumeFile));
     const res = await withResumeRestore(request, resumeFile, targetRole);
     return res.data;
   },
@@ -104,15 +102,12 @@ export const api = {
   async getImprovedResume(
     targetRole?: string,
     highlightSkills?: string,
-    apiKey?: string,
     resumeFile?: File | null,
   ): Promise<ImprovedResumeResult> {
     const request = () => axios.post(`${API_BASE}/improved-resume`, {
       target_role: targetRole || '',
       highlight_skills: highlightSkills || ''
-    }, {
-      params: apiKey ? { api_key: apiKey } : {}
-    });
+    }, sessionConfig(resumeFile));
     const res = await withResumeRestore(request, resumeFile, targetRole);
     return res.data;
   }

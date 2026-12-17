@@ -29,7 +29,7 @@ export const ResumeRewriterWorkspace: React.FC<ResumeRewriterWorkspaceProps> = (
     if (isLoading) return;
     setIsLoading(true);
     try {
-      const data = await api.getImprovedResume(targetRole, '', undefined, resumeFile);
+      const data = await api.getImprovedResume(targetRole, '', resumeFile);
       setResult(data);
     } catch (err: any) {
       alert(`Error rewriting resume: ${err?.response?.data?.detail || err.message}`);

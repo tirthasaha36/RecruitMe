@@ -1,6 +1,10 @@
 from __future__ import annotations
 import os
-import io
+import secrets
+from threading import Lock
+from time import monotonic
+from fastapi import Header, Response
+from starlette.concurrency import run_in_threadpool
 import re
 from typing import Optional, List
 from fastapi import FastAPI, UploadFile, File, Form, HTTPException, status
@@ -23,6 +27,7 @@ from backend.schemas import (
 
 # Load environment variables
 load_dotenv()
+from backend.agent import FastResumeAnalysisAgent, ModelError
 
 GROQ_API_KEY = os.getenv("GROQ_API_KEY", "")
 FRONTEND_URL = os.getenv("FRONTEND_URL", "")
@@ -91,14 +96,44 @@ allowed_origins.extend([
 app.add_middleware(
     CORSMiddleware,
     allow_origins=list(dict.fromkeys(allowed_origins)),
-    allow_origin_regex=r"https://.*\.vercel\.app|http://localhost:\d+|http://127\.0\.0\.1:\d+",
+    expose_headers=["X-Resume-Session"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-# Global active agent state (for single-session local use or active evaluation)
-agent_instance: Optional[FastResumeAnalysisAgent] = None
+# Each upload gets an independent bearer token and a bounded session lifetime.
+_sessions: dict[str, tuple[float, FastResumeAnalysisAgent]] = {}
+_lock = Lock()
+
+
+def save_session(response: Response, agent: FastResumeAnalysisAgent):
+    token = secrets.token_urlsafe(32)
+    with _lock:
+        while _sessions:
+            oldest = next(iter(_sessions))
+            if len(_sessions) < 64 and _sessions[oldest][0] > monotonic():
+                break
+            del _sessions[oldest]
+        _sessions[token] = (monotonic() + 1800, agent)
+    response.headers["X-Resume-Session"] = token
+    response.headers["Cache-Control"] = "no-store"
+
+
+def load_session(token: Optional[str]) -> FastResumeAnalysisAgent:
+    with _lock:
+        entry = _sessions.get(token)
+        if entry and entry[0] > monotonic():
+            return entry[1]
+    raise HTTPException(400, "Please upload and analyze a resume first.")
+
+
+@app.exception_handler(ModelError)
+async def model_failure(request, exc):
+    code = getattr(exc.__cause__, "status_code", None)
+    if code == 429:
+        return JSONResponse({"detail": "Groq rate limit reached. Try again later."}, status_code=429)
+    return JSONResponse({"detail": "Groq could not complete the request. Check the server key and model or retry."}, status_code=502)
 
 
 def sanitize_role_name(role: Optional[str]) -> Optional[str]:
@@ -126,21 +161,10 @@ def sanitize_role_name(role: Optional[str]) -> Optional[str]:
     return cleaned
 
 
-def get_or_create_agent(api_key: Optional[str] = None) -> FastResumeAnalysisAgent:
-    global agent_instance
-    from backend.agent import FastResumeAnalysisAgent
-
-    key = api_key or GROQ_API_KEY
-    if not key or key == "gsk_placeholder_local_dev":
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="GROQ_API_KEY is not configured. Please add your key to .env file."
-        )
-    if agent_instance is None:
-        agent_instance = FastResumeAnalysisAgent(api_key=key)
-    else:
-        agent_instance.api_key = key
-    return agent_instance
+def new_agent() -> FastResumeAnalysisAgent:
+    if not GROQ_API_KEY or GROQ_API_KEY == "gsk_placeholder_local_dev":
+        raise HTTPException(503, "Configure GROQ_API_KEY on the API server.")
+    return FastResumeAnalysisAgent(api_key=GROQ_API_KEY)
 
 
 @app.get("/api/health")
@@ -159,15 +183,17 @@ def get_roles():
 
 @app.post("/api/analyze", response_model=AnalyzeResponse)
 async def analyze_resume(
+    response: Response,
     resume_file: UploadFile = File(...),
     role: Optional[str] = Form(None),
     custom_jd_file: Optional[UploadFile] = File(None),
-    api_key: Optional[str] = Form(None)
 ):
     """
     Analyze uploaded resume against selected role or uploaded custom JD.
     """
-    agent = get_or_create_agent(api_key)
+    if resume_file.size is not None and resume_file.size > 10 * 1024 * 1024:
+        raise HTTPException(413, "Resume exceeds 10 MB.")
+    agent = new_agent()
     normalized_role = sanitize_role_name(role)
 
     resume_bytes = await resume_file.read()
@@ -183,7 +209,8 @@ async def analyze_resume(
         custom_jd_name = custom_jd_file.filename
 
     try:
-        result = agent.process_and_analyze(
+        result = await run_in_threadpool(
+            agent.process_and_analyze,
             resume_filename=resume_file.filename or "resume.pdf",
             resume_bytes=resume_bytes,
             role_name=normalized_role,
@@ -191,19 +218,22 @@ async def analyze_resume(
             custom_jd_filename=custom_jd_name,
             custom_jd_bytes=custom_jd_bytes
         )
+        save_session(response, agent)
         return result
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Error analyzing resume: {str(e)}")
+    except ValueError as e:
+        raise HTTPException(400, "Choose a readable PDF or UTF-8 text file.") from e
 
 
 @app.post("/api/session/restore")
 async def restore_resume_session(
+    response: Response,
     resume_file: UploadFile = File(...),
     role: Optional[str] = Form(None),
-    api_key: Optional[str] = Form(None),
 ):
     """Restore resume context after a process restart without rerunning LLM analysis."""
-    agent = get_or_create_agent(api_key)
+    if resume_file.size is not None and resume_file.size > 10 * 1024 * 1024:
+        raise HTTPException(413, "Resume exceeds 10 MB.")
+    agent = new_agent()
     normalized_role = sanitize_role_name(role)
     resume_bytes = await resume_file.read()
     if not resume_bytes:
@@ -218,30 +248,27 @@ async def restore_resume_session(
     agent.extracted_skills = ROLE_REQUIREMENTS.get(normalized_role) or [
         "Python", "System Design", "Problem Solving", "Communication"
     ]
+    save_session(response, agent)
     return {"status": "restored"}
 
 
 @app.post("/api/qa", response_model=QAResponse)
-def ask_question(request: QARequest, api_key: Optional[str] = None):
+def ask_question(request: QARequest, x_resume_session: Optional[str] = Header(None)):
     """
     RAG-powered Q&A on the analyzed resume.
     """
-    agent = get_or_create_agent(api_key)
-    if not agent.resume_text:
-        raise HTTPException(status_code=400, detail="Please upload and analyze a resume first.")
+    agent = load_session(x_resume_session)
 
     answer = agent.ask_question(request.question)
     return {"question": request.question, "answer": answer}
 
 
 @app.post("/api/interview-questions", response_model=InterviewQuestionsResponse)
-def generate_interview_questions(request: InterviewQuestionsRequest, api_key: Optional[str] = None):
+def generate_interview_questions(request: InterviewQuestionsRequest, x_resume_session: Optional[str] = Header(None)):
     """
     Generate targeted interview questions based on candidate profile and requested categories.
     """
-    agent = get_or_create_agent(api_key)
-    if not agent.resume_text:
-        raise HTTPException(status_code=400, detail="Please upload and analyze a resume first.")
+    agent = load_session(x_resume_session)
 
     questions, md = agent.generate_interview_questions(
         question_types=request.question_types,
@@ -256,13 +283,11 @@ def generate_interview_questions(request: InterviewQuestionsRequest, api_key: Op
 
 
 @app.post("/api/improve-resume", response_model=ImproveResumeResponse)
-def get_resume_improvements(request: ImproveResumeRequest, api_key: Optional[str] = None):
+def get_resume_improvements(request: ImproveResumeRequest, x_resume_session: Optional[str] = Header(None)):
     """
     Generate section-by-section resume improvement recommendations and before/after comparisons.
     """
-    agent = get_or_create_agent(api_key)
-    if not agent.resume_text:
-        raise HTTPException(status_code=400, detail="Please upload and analyze a resume first.")
+    agent = load_session(x_resume_session)
 
     areas = request.improvement_areas or ["Skills Highlighting", "Experience Content", "Achievements"]
     improvements, md = agent.improve_resume(areas, target_role=request.target_role or "")
@@ -274,13 +299,11 @@ def get_resume_improvements(request: ImproveResumeRequest, api_key: Optional[str
 
 
 @app.post("/api/improved-resume", response_model=ImprovedResumeResponse)
-def get_improved_resume(request: ImprovedResumeRequest, api_key: Optional[str] = None):
+def get_improved_resume(request: ImprovedResumeRequest, x_resume_session: Optional[str] = Header(None)):
     """
     Generate a full, ATS-optimized rewritten resume.
     """
-    agent = get_or_create_agent(api_key)
-    if not agent.resume_text:
-        raise HTTPException(status_code=400, detail="Please upload and analyze a resume first.")
+    agent = load_session(x_resume_session)
 
     improved_text, md = agent.get_improved_resume(
         target_role=request.target_role or "",
