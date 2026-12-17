@@ -18,13 +18,22 @@ import { useLibrary, type Scan } from './library'
 import { api } from './api'
 import type { ActiveTab } from './types'
 
+const DEFAULT_ROLES = [
+  'Frontend Engineer',
+  'Backend Engineer',
+  'Full Stack Developer',
+  'AI/ML Engineer',
+  'Data Engineer',
+  'DevOps Engineer',
+]
+
 export default function App() {
   const { scans, save, remove, ready, warning } = useLibrary()
   const [id, select] = useState('')
   const scan = scans.find((s) => s.id === id) ?? scans[0]
   const [tab, setTab] = useState<ActiveTab>('scan')
   const [light, setLight] = useState(() => localStorage.getItem('rm-theme') === 'light')
-  const [roles, setRoles] = useState<string[]>([])
+  const [roles, setRoles] = useState<string[]>(DEFAULT_ROLES)
   const [role, setRole] = useState('Frontend Engineer')
   const [custom, setCustom] = useState('')
   const [busy, loading] = useState(false)
