@@ -43,6 +43,23 @@ class SessionTests(unittest.TestCase):
         self.assertNotIn("private details", response.text)
         self.assertNotIn("overall_score", response.json())
 
+    @patch.object(main.FastResumeAnalysisAgent, "_get_llm")
+    def test_provider_auth_error_is_safe(self, llm):
+        error = RuntimeError("private key")
+        error.status_code = 401
+        llm.return_value.invoke.side_effect = error
+        response = self.client.post("/api/analyze", data={"role": "Frontend Engineer"},
+                                    files={"resume_file": ("cv.txt", "Example")})
+        self.assertIn("GROQ_API_KEY", response.text)
+        self.assertNotIn("private key", response.text)
+
+    def test_budget_response_has_cors(self):
+        with patch.object(main, "POST_LIMIT", 0):
+            origin = "http://localhost:5173"
+            response = self.client.post("/api/analyze", headers={"Origin": origin})
+            self.assertEqual(response.status_code, 429)
+            self.assertEqual(response.headers["access-control-allow-origin"], origin)
+
     def test_invalid_rubric(self):
         response = self.client.post("/api/analyze", data={"criteria":["API","api"]},
                                     files={"resume_file": ("cv.txt", "Example")})

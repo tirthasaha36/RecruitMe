@@ -1,5 +1,6 @@
 from __future__ import annotations
 import os
+import logging
 import secrets
 from threading import Lock
 from time import monotonic
@@ -88,15 +89,6 @@ allowed_origins.extend([
     "http://127.0.0.1:5173",
 ])
 
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=list(dict.fromkeys(allowed_origins)),
-    expose_headers=["X-Resume-Session"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
-
 # Each upload gets an independent bearer token and a bounded session lifetime.
 _sessions: dict[str, tuple[float, FastResumeAnalysisAgent]] = {}
 _lock = Lock()
@@ -126,6 +118,16 @@ async def limit_usage(request: Request, call_next):
     return response
 
 
+# Apply CORS to early upload size and rate-limit responses too.
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=list(dict.fromkeys(allowed_origins)),
+    expose_headers=["X-Resume-Session"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
 def save_session(response: Response, agent: FastResumeAnalysisAgent):
     token = secrets.token_urlsafe(32)
     with _lock:
@@ -150,6 +152,21 @@ def load_session(token: Optional[str]) -> FastResumeAnalysisAgent:
 @app.exception_handler(ModelError)
 async def model_failure(request, exc):
     code = getattr(exc.__cause__, "status_code", None)
+    cause = exc.__cause__
+    logging.getLogger("uvicorn.error").warning(
+        "Model request failed: type=%s status=%s", type(cause).__name__, code
+    )
+    messages = {
+        401: "Groq rejected the server API key. Update GROQ_API_KEY on Render.",
+        403: "Groq denied access. Check the server account and model permissions.",
+        404: "Groq could not find the configured model. Check GROQ_MODEL on Render.",
+        400: "Groq rejected the request. Check the model configuration and input format.",
+        413: "The input exceeds the Groq model limit. Try a shorter document.",
+    }
+    if code in messages:
+        return JSONResponse({"detail": messages[code]}, status_code=502)
+    if type(cause).__name__ in {"APITimeoutError", "APIConnectionError"}:
+        return JSONResponse({"detail": "The server could not reach Groq. Please retry shortly."}, status_code=503)
     if code == 429:
         return JSONResponse({"detail": "Groq rate limit reached. Try again later."}, status_code=429)
     if isinstance(exc.__cause__, (ValueError, TypeError, KeyError)):
