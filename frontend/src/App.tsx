@@ -6,6 +6,7 @@ import { Scanner } from './components/Scanner'
 import { useEffect, useState } from 'react'
 import { descriptions, tools } from './navigation'
 import { Navbar } from './components/Navbar'
+import { Footer } from './components/Footer'
 import { HeroSection } from './components/HeroSection'
 import { AnalysisWorkspace } from './components/AnalysisWorkspace'
 import { QAWorkspace } from './components/QAWorkspace'
@@ -94,6 +95,7 @@ export default function App() {
           {warning && <p role="alert">{warning}</p>}
           <FeatureTour go={go} />
         </main>
+        <Footer go={go} />
       </div>
     )
   }
@@ -166,9 +168,6 @@ export default function App() {
             {tab === 'review' && <Review scans={scans} save={save} open={open} roles={roles} />}
           </div>
         )}
-        <footer>
-          <a href="https://github.com/tirthasaha36/RecruitMe">RecruitMe</a>
-        </footer>
       </main>
     </div>
   )
