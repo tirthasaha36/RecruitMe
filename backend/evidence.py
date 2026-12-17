@@ -64,3 +64,12 @@ def evaluate(text, skills, payload, role):
                    f"{list(scores.values()).count(0)} have no cited evidence. "
                    "Review the excerpts before drawing conclusions about experience."),
     )
+
+
+def check_numbers(source, draft):
+    """Reject novel numeric claims, including percentages and monetary amounts."""
+    def numbers(text):
+        return set(re.findall(r"[$]?\d+(?:[.,]\d+)*[%]?", text))
+
+    if not draft.strip() or numbers(draft) - numbers(source):
+        raise ValueError("Empty draft or unsupported numeric detail")

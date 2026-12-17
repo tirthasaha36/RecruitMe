@@ -4,6 +4,14 @@ Compare a resume with a target role, turn skill gaps into a checklist, and expor
 
 ![RecruitMe desktop workspace with role selection and resume upload](docs/workspace.png)
 
+## Reading the report
+
+Use a preset for broad coverage, enter a title for AI-suggested criteria, or paste a posting for a more focused review. The posting takes priority. The API checks extracted terms against the posting and compares each criterion with the uploaded text. Use text-based PDF or TXT resumes up to 24,000 characters.
+
+Expand each criterion to inspect its source. Scores award 0 points for no cited evidence, 3 for a mention, 7 for applied work and 10 for a documented outcome. The overall score is the rounded average converted to a 100-point scale. This measures resume coverage. It cannot establish competence or predict hiring outcomes.
+
+The app checks whether quoted passages occur in the resume. AI interpretations can still be wrong. Review every draft for factual accuracy, including metrics, dates and employers. New numeric values trigger a rewrite error.
+
 ## Try the sample
 
 With Node.js 22.14 or newer, run the following commands from the project root.
@@ -33,7 +41,7 @@ Vite forwards /api to localhost on port 8000. For another private API, configure
 
 For Render, use render.yaml and set GROQ_API_KEY as a secret and FRONTEND_URL to the exact frontend origin. For Vercel, set the project root to frontend and VITE_API_URL to the Render URL ending in /api. Never put the Groq key in frontend variables. Deploy the matching frontend and API together.
 
-Run python -m unittest test_api_sessions from the repository root for offline session tests. Run npm run lint and npm run build inside frontend to check the app.
+Run python -m unittest test_api_sessions test_evidence from the repository root for offline session tests. Run npm run lint and npm run build inside frontend to check the app.
 
 ## Project history
 
