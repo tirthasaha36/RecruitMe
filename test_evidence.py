@@ -91,6 +91,22 @@ class GenerationTests(unittest.TestCase):
         self.agent._get_llm = Mock()
         self.response = self.agent._get_llm.return_value.invoke.return_value
 
+    def test_retry_uses_original_passage(self):
+        from unittest.mock import Mock
+        self.agent._get_llm.return_value.invoke.side_effect = [
+            Mock(content='{"findings":[{"skill":"SQL","level":"applied","quote":"Invented","reason":"Work"}]}'),
+            Mock(content='{"findings":[{"skill":"SQL","level":"applied","passage":2,"reason":"Work"}]}'),
+        ]
+        report = self.agent.analyze_resume_fast("Projects\n" + self.agent.resume_text, ["SQL"])
+        self.assertEqual(report["skill_evidence"]["SQL"], self.agent.resume_text)
+        self.assertEqual(report["skill_scores"]["SQL"], 7)
+
+    def test_retry_rejects_invalid_reference(self):
+        from backend.agent import ModelError
+        self.response.content = '{"findings":[{"skill":"SQL","level":"applied","passage":5,"reason":"Work"}]}'
+        with self.assertRaises(ModelError):
+            self.agent.analyze_resume_fast(self.agent.resume_text, ["SQL"])
+
     def test_qa_requires_a_verbatim_excerpt(self):
         self.response.content = '{"answer":"Example","quote":"Invented quote"}'
         self.assertNotIn("Example", self.agent.ask_question("Employer?"))
