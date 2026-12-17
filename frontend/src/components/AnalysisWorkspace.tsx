@@ -17,16 +17,28 @@ import type { AnalysisResult, ActiveTab } from '../types';
 
 interface AnalysisWorkspaceProps {
   analysisResult: AnalysisResult | null;
+  completed: string[];
+  onCompletedChange: (tasks: string[]) => void;
   onNavigateToTab: (tab: ActiveTab) => void;
 }
 
 export const AnalysisWorkspace: React.FC<AnalysisWorkspaceProps> = ({
   analysisResult: result,
+  completed,
+  onCompletedChange,
   onNavigateToTab
 }) => {
   const [expandedWeaknesses, setExpandedWeaknesses] = useState<Record<string, boolean>>({});
 
   const analysisResult = result ?? sample;
+
+  const tasks = Array.from(new Set([
+    ...analysisResult.detailed_weaknesses.flatMap(({ skill, suggestions }) =>
+      suggestions.map(action => `${skill} - ${action}`)),
+    ...analysisResult.missing_skills
+      .filter(skill => !analysisResult.detailed_weaknesses.some(w => w.skill === skill && w.suggestions.length))
+      .map(skill => `Practice ${skill} in a project and document the outcome.`),
+  ]));
 
   const toggleWeakness = (skill: string) => {
     setExpandedWeaknesses(prev => ({
@@ -58,6 +70,9 @@ ${analysisResult.strengths.map(s => `- ${s} (${analysisResult.skill_scores[s] ||
 
 ## Areas for Improvement (${analysisResult.missing_skills.length})
 ${analysisResult.missing_skills.map(s => `- ${s} (${analysisResult.skill_scores[s] || 'N/A'}/10)`).join('\n')}
+
+${tasks.length ? `## Action plan
+${tasks.map(task => `- [${completed.includes(task) ? "x" : " "}] ${task}`).join("\n")}` : ""}
 
 ## Detailed Weakness Breakdown:
 ${weaknessesText}
@@ -162,6 +177,25 @@ ${weaknessesText}
 
         </div>
       </div>
+
+      {tasks.length > 0 && (
+        <section className="stripe-card-dark p-6 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="font-bold text-xl">Action plan</h3>
+            <span aria-live="polite">{completed.length} of {tasks.length} complete</span>
+          </div>
+          <progress aria-label="Action plan progress" className="w-full h-2 accent-[#ff946f]" max={tasks.length} value={completed.length} />
+          {tasks.map(task => {
+            const done = completed.includes(task);
+            return <label key={task} className="flex items-start gap-3 cursor-pointer text-sm leading-6">
+              <input type="checkbox" checked={done} className="mt-1 accent-[#ff946f] size-4 shrink-0"
+                onChange={() => onCompletedChange(done ? completed.filter(t => t !== task) : [...completed, task])} />
+              <span className={done ? 'line-through opacity-70' : ''}>{task}</span>
+            </label>;
+          })}
+          <p className="text-sm text-[#bed1d0]">Export the report to keep your progress before reloading or starting a new scan.</p>
+        </section>
+      )}
 
       {/* Strengths & Missing Skills Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">

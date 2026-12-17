@@ -42,6 +42,7 @@ export function App() {
   const [resumeFile, setResumeFile] = useState<File | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(false);
 
+  const [completed, setCompleted] = useState<string[]>([]);
   const workspaceRef = useRef<HTMLDivElement>(null);
   const effectiveTargetRole = normalizeRoleInput(customRole) || selectedRole;
 
@@ -71,7 +72,8 @@ export function App() {
     try {
       const result = await api.analyzeResume(file, effectiveTargetRole);
       setResumeFile(file);
-      setAnalysisResult(result);
+      setCompleted([]);
+      setAnalysisResult({ ...result, target_role: result.target_role || effectiveTargetRole });
       setActiveTab('analysis');
 
       if (result.selected) {
@@ -140,7 +142,9 @@ export function App() {
           {activeTab === 'analysis' && (
             <AnalysisWorkspace
               analysisResult={analysisResult}
-              onNavigateToTab={setActiveTab}
+              completed={completed}
+              onCompletedChange={setCompleted}
+              onNavigateToTab={handleTabChange}
             />
           )}
 
