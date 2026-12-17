@@ -5,10 +5,13 @@ import json
 from typing import List, Dict, Any, Optional, Tuple
 import PyPDF2
 from langchain_groq import ChatGroq
+from groq import NotFoundError
+from langchain_core.runnables import Runnable
 from backend.evidence import evaluate, normalize, check_numbers
 
 # Default model configuration
-DEFAULT_MODEL = os.getenv("GROQ_MODEL", "openai/gpt-oss-20b")
+PRIMARY_MODEL = "openai/gpt-oss-20b"
+DEFAULT_MODEL = os.getenv("GROQ_MODEL", "").strip() or PRIMARY_MODEL
 
 def extract_json_from_llm(content: Any) -> Optional[Dict[str, Any]]:
     """Extract a JSON object from plain, fenced, or block-based LLM content."""
@@ -66,16 +69,21 @@ class FastResumeAnalysisAgent:
         self.improvement_suggestions: Dict[str, Any] = {}
         self.target_role: str = ""
 
-    def _get_llm(self, temperature: float = 0.1, json_mode: bool = False) -> ChatGroq:
-        model_kwargs = {"response_format": {"type": "json_object"}} if json_mode else {}
-        return ChatGroq(
-            model=self.model_name,
-            api_key=self.api_key,
-            temperature=temperature,
-            max_tokens=4096,
-            timeout=60,
-            max_retries=1,
-            model_kwargs=model_kwargs,
+    def _get_llm(self, temperature: float = 0.1, json_mode: bool = False) -> Runnable:
+        def client(model: str) -> ChatGroq:
+            return ChatGroq(
+                model=model,
+                api_key=self.api_key,
+                temperature=temperature,
+                max_tokens=4096,
+                timeout=60,
+                max_retries=1,
+                model_kwargs={"response_format": {"type": "json_object"}} if json_mode else {},
+            )
+
+        fallback = "openai/gpt-oss-120b" if self.model_name == PRIMARY_MODEL else PRIMARY_MODEL
+        return client(self.model_name).with_fallbacks(
+            [client(fallback)], exceptions_to_handle=(NotFoundError,)
         )
 
     def extract_text_from_pdf(self, file_bytes: bytes) -> str:

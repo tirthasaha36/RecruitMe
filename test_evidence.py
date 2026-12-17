@@ -81,6 +81,30 @@ class RoleTests(unittest.TestCase):
             self.assertEqual(agent.extracted_skills, ["Typography"])
 
 
+class ModelFallbackTests(unittest.TestCase):
+    def test_only_missing_model_uses_backup(self):
+        import httpx
+        from unittest.mock import patch
+        from groq import NotFoundError
+        from langchain_core.runnables import RunnableLambda
+        from backend.agent import FastResumeAnalysisAgent, PRIMARY_MODEL
+
+        def missing(prompt):
+            response = httpx.Response(404, request=httpx.Request("POST", "https://example.org"))
+            raise NotFoundError("missing", response=response, body=None)
+
+        def offline(prompt):
+            raise RuntimeError("offline")
+
+        agent = FastResumeAnalysisAgent("offline", "missing-model")
+        with patch("backend.agent.ChatGroq", side_effect=lambda model, **kw:
+                   RunnableLambda(missing if model == "missing-model" else lambda _: model)):
+            self.assertEqual(agent._get_llm().invoke("test"), PRIMARY_MODEL)
+        with patch("backend.agent.ChatGroq", side_effect=[RunnableLambda(offline), RunnableLambda(str)]):
+            with self.assertRaises(RuntimeError):
+                agent._get_llm().invoke("test")
+
+
 class GenerationTests(unittest.TestCase):
     def setUp(self):
         from backend.agent import FastResumeAnalysisAgent
